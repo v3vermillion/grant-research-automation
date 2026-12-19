@@ -12,7 +12,7 @@ Write in plain language for volunteers, not grant professionals. Keep every fact
 | `org.has_audit` | true / false | true only if the fact sheet confirms audited financials (990 Part XII line 2c, or the organization's own site); otherwise false. `validate_data.py` uses it to keep audit-required funders off the prospect list |
 | `plan_year` | number | The year the calendar covers |
 | `prepared` | text | e.g. "December 2026" |
-| `sender` | text | Sign-off and file author. Default "A local volunteer" (anonymous). |
+| `sender` | text | Sign-off, file author, and the "A free gift from ..." subtitle on the workbook, one-pager and print packet ("A volunteer" becomes "a volunteer"; a name stays as written). Default "A local volunteer" (anonymous). |
 | `title` | text | Optional. Default "<year> Grant Opportunities for <name>" |
 | `file_stem`, `onepager_stem`, `packet_stem` | text | Optional file names. Use only letters, digits, spaces, `.`, `_` and `-`; drop apostrophes and `&` |
 | `what_this_is` | text | 2-3 sentences: how many funders were researched, the fit criteria, the second-check note, and "Nobody has contacted any funder on <short>'s behalf." |

@@ -26,6 +26,7 @@ os.makedirs(OUT_DIR, exist_ok=True)
 ORG = D["org"]
 NAME, SHORT, YEAR = ORG["name"], ORG.get("short") or ORG["name"], D["plan_year"]
 SENDER = D.get("sender", "A local volunteer")
+GIFT_FROM = (SENDER[0].lower() + SENDER[1:]) if SENDER.split(" ", 1)[0] in ("A", "An", "The") else SENDER  # "A volunteer" -> "a volunteer"; a name stays as written
 TITLE = D.get("title") or f"{YEAR} Grant Opportunities for {NAME}"
 STEM = D.get("packet_stem") or f"{NAME} {YEAR} Grants Print Packet"
 P = D["prospects"]
@@ -98,7 +99,7 @@ def footer(c, d):
 st = []
 # ---- cover
 st += [Paragraph(md(TITLE), S["title"]),
-       Paragraph(md(f"Printed packet · A free gift from a local volunteer · Researched {D['prepared']} · No reply needed"), S["sub"]),
+       Paragraph(md(f"Printed packet · A free gift from {GIFT_FROM} · Researched {D['prepared']} · No reply needed"), S["sub"]),
        Spacer(1, 10)]
 if D.get("print_note"):
     st += [boxed(md(D["print_note"]), S["body"], LIGHT), Spacer(1, 8)]

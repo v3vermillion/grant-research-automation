@@ -27,6 +27,7 @@ P = D["prospects"]
 N = len(P)
 TOP = min(5, N)
 SENDER = D.get("sender", "A local volunteer")
+GIFT_FROM = (SENDER[0].lower() + SENDER[1:]) if SENDER.split(" ", 1)[0] in ("A", "An", "The") else SENDER  # "A volunteer" -> "a volunteer"; a name stays as written
 TITLE = D.get("title") or f"{YEAR} Grant Opportunities for {NAME}"
 STEM = D.get("file_stem") or f"{NAME} {YEAR} Grant Opportunities"
 ALLTAB = f"All {N} Prospects"
@@ -136,7 +137,7 @@ widths(ws, [3, 28, 90])
 ws["B1"] = TITLE
 ws["B1"].font = font(20, True, NAVY)
 ws.row_dimensions[1].height = 34
-ws["B2"] = D.get("subtitle") or f"A free gift from a local volunteer · Researched {D['prepared']} · No reply needed"
+ws["B2"] = D.get("subtitle") or f"A free gift from {GIFT_FROM} · Researched {D['prepared']} · No reply needed"
 ws["B2"].font = font(11, italic=True, color="595959")
 r = 4
 urgent = D.get("urgent")
