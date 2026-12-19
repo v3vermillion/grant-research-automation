@@ -212,6 +212,7 @@ for i, p in enumerate(P[:TOP], 1):
     ws.row_dimensions[rr].height = row_height(list(zip(vals, W)), base=15, min_h=48)
 ws.freeze_panes = ws.cell(r + 1, 1)
 print_setup(ws, repeat=f"{r}:{r}")
+TOP5_LAST_LINK_ROW = r + min(TOP, len(P))
 
 # ------------------------------------------------------------------ All prospects
 ws = wb.create_sheet(ALLTAB)
@@ -226,7 +227,12 @@ hdr = ["#", "Funder / program", "Type", "Typical amount", "Next date", "How to a
        "Status", "Date submitted", "Amount requested", "Amount awarded", "Notes"]
 W = [4, 24, 11, 20, 20, 30, 10, 38, 30, 26, 18, 10, 14, 12, 13, 13, 24]
 widths(ws, W)
-HR = 8
+# Some phone viewers (iPhone previews) draw a link cell from one sheet onto other sheets at the same address,
+# which turned this sheet's 'Effort' header into unreadable blue link text. Start the table below the Top 5
+# links' rows, so those addresses stay empty here. check_outputs.py fails any workbook where they overlap.
+HR = max(8, TOP5_LAST_LINK_ROW + 2)
+for gap in range(7, HR):
+    ws.row_dimensions[gap].height = 6
 first, last = HR + 1, HR + N
 ws["A4"] = "Your progress"
 ws["A4"].font = font(12, True, NAVY)

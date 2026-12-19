@@ -6,6 +6,8 @@ Reports PDF page counts and metadata, workbook sheets and properties, and fails 
 --forbid string appears anywhere inside the files (text, metadata or compressed streams).
 --sender also fails any file whose author fields name anyone other than the sign-off, so the
 files stay anonymous even when the user's real name isn't known to the run.
+In a workbook, it also fails any cell that shares its address with a link cell on another sheet:
+phone viewers can draw that cell as a blue link, which makes it unreadable.
 """
 import glob
 import os
@@ -56,6 +58,19 @@ for path in sorted(glob.glob(os.path.join(out_dir, "*"))):
                     bad += 1
             sheets = re.findall(r'<sheet [^>]*?name="(.*?)"', z.read("xl/workbook.xml").decode("utf-8", "ignore"))
         print(f"{name}: sheets = {sheets}; creator = {creator.group(1) if creator else '(none)'}")
+        try:
+            import openpyxl
+            wb = openpyxl.load_workbook(path)
+            links = {(ws.title, c.coordinate) for ws in wb.worksheets for row in ws.iter_rows() for c in row if c.hyperlink}
+            for ws in wb.worksheets:
+                for other, coord in sorted(links):
+                    c = ws[coord]
+                    if other != ws.title and c.value not in (None, "") and not c.hyperlink:
+                        print(f"  ERROR: '{ws.title}'!{coord} ({str(c.value)[:30]!r}) shares its address with a link on "
+                              f"'{other}'; phone viewers can show it as unreadable link text. Move the table or the links")
+                        bad += 1
+        except ImportError:
+            print("  WARNING: openpyxl missing; link-overlap check skipped")
     else:
         print(f"{name}")
     blob = "\n".join(texts).lower()
