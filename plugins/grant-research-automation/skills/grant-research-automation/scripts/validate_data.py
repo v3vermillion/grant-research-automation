@@ -4,7 +4,8 @@
 Usage: python3 validate_data.py data.json [--forbid "Full Name" --forbid "other@email.com"]
 Blocking problems: missing fields, prospects without an official link or "how sure" label,
 a top-5 prospect that rests only on grant databases, a firm date without the funder's own quote of it,
-calendar entries with an unknown date type, placeholder text left in prospects, and any
+calendar entries with an unknown date type, placeholder text left in prospects, a prospect that requires an
+audit when org.has_audit is false, and any
 --forbid string (for example the sender's real name when the gift is anonymous).
 """
 import json
@@ -69,6 +70,28 @@ for i, p in enumerate(P, 1):
         errors.append(f"prospect {i}: placeholder text left in")
     if re.search(r"\b(likely|probably|usually|about)\b", str(p.get("next", "")), re.I) and "not published" not in str(p.get("next", "")).lower():
         warnings.append(f"prospect {i}: next date sounds estimated; make sure the calendar marks it Expected")
+
+# ---- a funder that requires an audit the organization lacks belongs on the watch list (compile-and-score.md, section 2)
+AUDIT = re.compile(r"\baudit(?:ed|s)?\b", re.I)
+NEED = re.compile(r"\b(requires?|required|must|needs?|asks? for|calls? for|wants?|insists?)\b", re.I)
+ALT = re.compile(r"\b(no audit|not required|isn't required|is not required|doesn't (?:require|need|ask)|"
+                 r"does not (?:require|need|ask)|without an audit|instead of|in place of|stands? in for|or other|"
+                 r"or the most recent|or a (?:financial |CPA )?review|reviewed|unaudited|if (?:no|an) audit|"
+                 r"if not available|if available|alternative|optional|only (?:for|if|when|above|over)|over \$|"
+                 r"above \$|or more|exempt|waive[sd]?|accepts?)\b", re.I)
+has_audit = D.get("org", {}).get("has_audit")
+if has_audit is None:
+    warnings.append("org.has_audit is not set. Set it from the fact sheet (true only if audited financials are "
+                    "confirmed) so the audit check runs")
+elif has_audit is False:
+    for i, p in enumerate(P, 1):
+        for s in re.split(r"(?<=[.;!?])\s+", f"{p.get('how', '')} {p.get('watch', '')}"):
+            if AUDIT.search(s) and NEED.search(s) and not ALT.search(s):
+                errors.append(f"prospect {i} ({p.get('name', '?')}): says the funder requires an audit, and the "
+                              f"organization has none: '{s.strip()[:100]}'. Move it to the watch list with an ask-first "
+                              "email (compile-and-score.md, section 2). If the funder's own words name an alternative "
+                              "(for example 'or the most recent financial statement'), quote that alternative instead")
+                break
 
 types = {"Published", "Expected", "Suggested", "Rolling"}
 for e in D.get("calendar", []):

@@ -96,8 +96,9 @@ Record one line in `status.md` starting `Tools:`, for example `Tools: Tavily ok 
    - a full 990 or 990-EZ within 2 years
    - a website or Facebook page describing the programs
    - a contact email, or the user accepts mail or drop-off
-   - annual numbers served
    - a clear service area
+
+   Annual numbers served are not a gate item: many small groups don't publish them. If none are published, write "not published" in Block A and keep going. The files then add a checklist row and a January calendar line ("Count last year's numbers served; most funders will ask"), use `[number]` placeholders for them in the kit's About text, and say so in one sentence of the email.
 3. **Money picture.** Once the EIN is known, send these in one message as parallel calls: the Cause IQ profile (Tavily extract, advanced), the ProPublica summary, and Firecrawl `irs-gov` `tax-statistics/teos_get` with `{ein, databases:["copies_of_returns"]}`. Take 2-3 years of revenue, expenses and net assets, plus staff, funders on record and demand. Candid's summary counts give grants received. Then read the latest return:
    - `firecrawl_scrape` the newest `pdf_url` with `parsers:["pdf"]`, `_save_result_to_file: true` and `pdfOptions:{maxPages:4}` for a 990-EZ or `{maxPages:10}` for a full 990 (ProPublica's summary shows which)
    - grep the saved file for the revenue lines (990 Part VIII line 1, or 990-EZ Part I), governance (Part VI / Part V) and programs (Part III)
@@ -155,7 +156,7 @@ Recommend a send date and drop-off day from the timing scan and the organization
 
 ## Quality gates (`gate.py` enforces the starred items)
 - [*] the tool check's `Tools:` line, intake, fact sheet, fragments for the mode, sweep, grades with reruns recorded, candidates, shortlist, 3 verifications and the final review all exist
-- [*] `validate_data.py` passes (fields, weekdays, placeholders, email vs. files, forbidden name, top 5 confirmed, every firm date backed by the funder's own live quote)
+- [*] `validate_data.py` passes (fields, weekdays, placeholders, email vs. files, forbidden name, top 5 confirmed, every firm date backed by the funder's own live quote, no audit-required funder among the prospects when the organization has no audit)
 - [ ] Every prospect has an official link that opens and a "how sure" label, and every date is labeled
 - [ ] Every rule in `references/lessons.md` has been checked against this organization
 - [ ] The urgent item (if any) appears in all deliverables and in the email

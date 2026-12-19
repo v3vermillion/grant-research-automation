@@ -9,6 +9,7 @@ Write in plain language for volunteers, not grant professionals. Keep every fact
 | `org.name` | text | Legal or public name, e.g. "Example Community Pantry" |
 | `org.short` | text | Short name used in labels, e.g. "ECP" |
 | `org.ein`, `org.city`, `org.address`, `org.email`, `org.phone` | text | From the fact sheet |
+| `org.has_audit` | true / false | true only if the fact sheet confirms audited financials (990 Part XII line 2c, or the organization's own site); otherwise false. `validate_data.py` uses it to keep audit-required funders off the prospect list |
 | `plan_year` | number | The year the calendar covers |
 | `prepared` | text | e.g. "December 2026" |
 | `sender` | text | Sign-off and file author. Default "A local volunteer" (anonymous). |
@@ -20,10 +21,10 @@ Write in plain language for volunteers, not grant professionals. Keep every fact
 | `prospects` | list | Ranked best first. Fields below |
 | `partners` | list of [who, what to ask, why, contact] | |
 | `extras` | list of [program, what, when, how] | |
-| `watch` | list of [funder, why not now, when to look again] | |
+| `watch` | list of [funder, why not now, when to look again] | For an ask-first case, "when to look again" says to email now and what to ask, and the draft goes in `kit_texts` |
 | `calendar` | list of {when, who, what, type, near_term} | In date order. `type` is Published, Expected, Suggested or Rolling. Set `near_term: true` on the 8-11 items for the next two months; these go on the one-pager |
 | `checklist` | list of [item, who asks, where to get it] | Application Kit documents |
-| `kit_texts` | list of {heading, note, text, page_break_after} | Ready-to-use text: organization description, urgent-item email, required statements, phone script. Use `[Name]`-style placeholders only here |
+| `kit_texts` | list of {heading, note, text, page_break_after} | Ready-to-use text: organization description, urgent-item email, ask-first emails, required statements, phone script. For an ask that goes through a third party (an Elks lodge, a church, a club member), follow `references/lessons.md`. Use `[Name]`-style placeholders only here |
 | `onepager.ready` | list | Optional; up to 8 short checklist lines |
 | `onepager.partner_lines` | list | Optional; up to 4 lines, `**Who:** what to ask` |
 | `onepager.calendar_rows` | number | Optional; the starting cap (default 11). The script trims rows until the page fits |

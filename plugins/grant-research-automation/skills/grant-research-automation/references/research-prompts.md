@@ -12,7 +12,7 @@ Name: <legal name> (<short name>), EIN <EIN>. <501(c)(3) public charity, IRS rul
 Address: <street, city, state ZIP> (<county>). Service area rule: <exactly who they serve>.
 Contact: <website> · <email> · <phone>. Social: <Facebook URL>.
 Programs: <each program in one line, with seasonal programs and hours>.
-People served: <annual figure and year, with source; never sum monthly posts>.
+People served: <annual figure and year, with source; never sum monthly posts; or "not published">.
 Finances: <revenue / expenses / net assets, last 2-3 fiscal years>. Grant income: <Part VIII line 1 split: government grants vs other contributions>. Fiscal year ends <month>. Return type <990 / 990-EZ>.
 Staff and governance: <paid staff>, <board size and makeup>. Audit: <audited / reviewed / none>. Written policies (990 Part VI): <conflict of interest / whistleblower / document retention>.
 Faith identity: <none / founded by ... / housed in ... / supported by ...>. Religious requirement for services: <none stated / unknown>.

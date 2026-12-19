@@ -6,7 +6,8 @@
   "city": "Example City, ST",
   "address": "100 Main Street, Example City, ST 00000",
   "email": "info@example.org",
-  "phone": "555-0100"
+  "phone": "555-0100",
+  "has_audit": false
  },
  "plan_year": 2027,
  "prepared": "December 2026",
