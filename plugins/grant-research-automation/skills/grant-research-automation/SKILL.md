@@ -1,0 +1,166 @@
+---
+name: grant-research-automation
+description: Research and build a finished, verified grant prospect list for a named nonprofit from public sources only, delivered as an xlsx workbook, a one-page PDF, an optional print packet and a ready-to-send handoff email. Runs start to finish from one line such as "Use grant-research-automation for Example Food Pantry. Go." Use when the user names an organization and wants a grant prospect list, grant research gift or funding list built for it.
+---
+
+# Grant research automation
+
+Turns one line ("Use grant-research-automation for <organization>. Go.") into a researched, fact-checked grant prospect list that a volunteer can hand to a nonprofit as a no-strings gift. The method comes from a hand-run grant research gift for a small all-volunteer food pantry (December 2026). Subagents replace the copy-paste between chats, scripts replace memory and human review, and a gate script makes skipped steps impossible to miss.
+
+Everything in this file was tested in practice in December 2026:
+- research subagents can load Tavily, Granted, Candid and Firecrawl, and can write files the main agent reads
+- the IRS return reader, the Facebook reader and the city-page sweep all worked on real organizations
+- every script was run on real or planted data
+- a blind test against the hand-verified list for a real food pantry found 9 of its 12 known funders; the misses led to the fixes in the briefs, scripts and `references/lessons.md`
+
+The TinyFish backup for IRS returns was tested the same day: with Firecrawl out, a TinyFish browser run read a family foundation's 2025 990-PF from ProPublica's full-filing page, including the "preselected only" box and the application section.
+
+## Starting a run (one line is enough)
+The user's request line is all the setup a run needs, and it works for any U.S. nonprofit. Any of these starts a full run:
+- `Use grant-research-automation, organization: Example Community Pantry`
+- `Use grant-research-automation for Example Community Pantry, Springfield IL. Go.`
+
+"Go" is optional. Read these optional words from the request; anything not stated takes the default.
+
+| In the request | Effect | Default |
+|---|---|---|
+| organization name, with city or state if given | who the list is for | required |
+| "deep" | Deep mode | Standard |
+| "print" | build the print packet | only if no email is found |
+| "sign as <name>" | the sign-off | "A local volunteer" |
+| "send by <date>" | target send date | as soon as ready |
+| "ask me first" | ask the five Checkpoint A questions | don't ask |
+| "go anyway" | run even if Tavily is out, on free web search only | stop and say so |
+
+Then run from Step 1 to Step 7 without questions. Only four things stop a run: Tavily is out of credits at the tool check (unless the request says "go anyway"), the identity is ambiguous, the info gate fails, or benefit confidence is under 70%. At a stop, say what's missing in under 5 lines and what would unblock it. A run the user left alone still finishes: background agents' completion notifications resume it.
+
+The user's real name, for the anonymity checks, comes from their profile or memory. If it isn't known, run the checks without `--forbid`; `check_outputs.py --sender` still blocks any author name other than the sign-off.
+
+## Ground rules
+- **Research only.** Never contact the organization, a funder or anyone else. Never send the email; draft it.
+- **Every fact has a source and a status.** Funder rules come from the funder's own pages or IRS return. Grant-database figures are labeled. Unknown dates say "Not published; last was …".
+- **Anonymous by default.** The sender is "A local volunteer" unless the user chooses otherwise. The user's real name must appear in no file and no metadata.
+- **No questions by default.** A run stops only for the four reasons in "Starting a run". Checkpoint B is the user's own review of the finished files.
+- **Invoking this skill is the request to run its subagents.** Launch every subagent with `effort: "high"` and `run_in_background: true`. After launching, keep doing parallel work. When nothing is left, end the turn with a one-line status; completion notifications resume the run.
+- **Tool names.** The briefs name tools the way claude.ai connectors name them (`mcp__Tavily__tavily_search`). If this setup names them differently (a plugin install in Claude Code adds a prefix, for example), find them with a ToolSearch keyword query such as "tavily search", and put the real names in each brief before launching it.
+- **Firecrawl is for IRS returns only.** When it's out, read returns with a TinyFish browser run on ProPublica's full-filing page (route in `references/research-prompts.md`), else use Granted's copy; use Tavily for everything else and keep going.
+
+## Modes
+| | Standard (default) | Deep | 
+|---|---|---|
+| Step 2 agents | 2 (2-AC, 2-B) | 2 (2-AC, 2-B) |
+| Step 3 fragments | 5 (3-2..3-7 merged in pairs) | 7 |
+| Funder sweep (starts in Step 2) | about 40 foundations, 1 agent | about 80 foundations, 2 agents |
+| Searches per fragment | 15 (or 12 plus saturated) | 25 (or 12 plus saturated) |
+| Tavily deep research | none | "mini", in 3-1, 3-4 and 3-5 only |
+| Reruns | at most 1 per failed fragment | at most 1 per failed fragment |
+| Agents in total (rough) | 12-14 | 16-19 |
+| Time (rough) | 50-80 min | 80-120 min |
+| Tavily credits (cap) | about 340 | about 900 |
+| Firecrawl credits (cap; IRS returns only) | about 100 | about 100 |
+
+Each agent costs roughly 90,000 tokens just to start (measured), so agent count drives the token bill. Use Deep for high-stakes gifts. Tavily's free plan is 1,000 credits a month, so the Checkpoint A post says so for a Deep run. Also available: **Manual** mode (see the end of this file).
+
+## Working folder, progress log and resuming
+Use `grants/<org-slug>/` in the working directory, with `status.md`, `intake.md`, `factsheet.md`, `research/`, `sweep/`, `grades.json`, `merged.json`, `candidates.md`, `shortlist.md`, `verify/`, `links.txt`, `review.json`, `data.json` and `out/`. Create a task list with one item per step.
+- After every step, append one line to `status.md`: time (`date`), step, result, and Tavily and Firecrawl credits spent.
+- If interrupted, or resuming later (for example after a usage limit), read `status.md` first and continue from the last finished step. Never relaunch an agent whose output file already exists.
+- If a background agent has run over 40 minutes, check its output file. If the file exists, move on. If not, stop that agent with TaskStop (load it with ToolSearch "select:TaskStop"), then run the rerun brief once.
+
+## Step 1: Identity, info gate and benefit check (main agent, about 10 minutes)
+Save long results to files (`_save_result_to_file: true`) and pull out only the lines you need with grep. Page text left in this conversation is re-read on every later turn for the whole run.
+
+**Tool check (first, before any credits are spent on research).** It rides on the first identity calls, so it costs about one Tavily credit and nothing else.
+- In the identity message below, include: the Tavily search, Candid `search_organizations`, Granted `search_funders` with 1-2 distinctive words of the organization's name and its state (free), and ToolSearch `select:mcp__TinyFish__run_web_automation,mcp__TinyFish__wait_for_run,mcp__TinyFish__get_search_usage`. If `get_search_usage` loads, call it (free) to confirm TinyFish is signed in.
+- Once Candid or Tavily gives the EIN, the Firecrawl `teos_get` call in item 3 shows whether Firecrawl has credits. A refusal for credits costs nothing.
+- Then act on the results:
+
+| Result | Action |
+|---|---|
+| Tavily refuses for credits or a usage limit | Stop now. With SendUserMessage, say Tavily is out (its free plan refreshes monthly) and that replying "go anyway" runs on free web search, which is slower and thinner. Skip this stop if the request said "go anyway". |
+| Firecrawl out and TinyFish unavailable (tools missing or not signed in) | Tell the user right away with SendUserMessage: tax returns will come from Granted's older copies, labeled, and the Top 5 rule keeps those funders out of the top 5. Firecrawl's free allowance refreshes daily (its refusal message gives the time). Keep going. |
+| Firecrawl out, TinyFish available | Keep going; TinyFish reads the returns. Mention it in the Checkpoint A post. |
+| Granted reports a usage limit | Tell the user right away: the funder sweep will screen on Candid's flags only, and a free Granted account raises the limit. Keep going. |
+| Candid fails | Note it; identity and screening use Tavily and Granted. Keep going. |
+
+Record one line in `status.md` starting `Tools:`, for example `Tools: Tavily ok · Firecrawl out (refreshes 11:20 AM ET) · TinyFish ok · Granted ok · Candid ok`. `gate.py` requires it. Tavily doesn't report its remaining balance, so this check only tells "working" from "out". If Tavily runs out mid-run, agents switch to free web search, and the handoff says so.
+
+1. **Identity.** Find the legal name, EIN, address, website, email and Facebook. Send the routes below as parallel calls in one message. Before concluding that any of these doesn't exist, try all four:
+   - Tavily "<org> official website"
+   - the city's local-organizations page
+   - Tavily with `include_domains: ["facebook.com"]` for the page intro
+   - Candid `search_organizations` (quoted name), Cause IQ, Benevity and Zeffy profiles
+
+   If two organizations could match, stop and ask.
+2. **Info gate.** Every item must pass, or stop and report before spending credits:
+   - a full 990 or 990-EZ within 2 years
+   - a website or Facebook page describing the programs
+   - a contact email, or the user accepts mail or drop-off
+   - annual numbers served
+   - a clear service area
+3. **Money picture.** Once the EIN is known, send these in one message as parallel calls: the Cause IQ profile (Tavily extract, advanced), the ProPublica summary, and Firecrawl `irs-gov` `tax-statistics/teos_get` with `{ein, databases:["copies_of_returns"]}`. Take 2-3 years of revenue, expenses and net assets, plus staff, funders on record and demand. Candid's summary counts give grants received. Then read the latest return:
+   - `firecrawl_scrape` the newest `pdf_url` with `parsers:["pdf"]`, `_save_result_to_file: true` and `pdfOptions:{maxPages:4}` for a 990-EZ or `{maxPages:10}` for a full 990 (ProPublica's summary shows which)
+   - grep the saved file for the revenue lines (990 Part VIII line 1, or 990-EZ Part I), governance (Part VI / Part V) and programs (Part III)
+
+   Firecrawl is saved for IRS returns: this one and the few in Step 5, nowhere else. This call is also the Firecrawl part of the tool check above. If credits are out, act on the tool-check table (the free allowance refreshes daily and is shared by every chat on the account), use the free routes, and keep going. For this organization's own return, the TinyFish route in `references/research-prompts.md` (Block B, rule 8) gets the same lines. Step 5 also falls back to TinyFish, then Granted, and the Top 5 rule keeps unconfirmed funders out of the top 5.
+4. **Benefit verdict** in `intake.md`: likely, unclear or unlikely, with a confidence percentage and the evidence. Also record the delivery channel, hours, closures and the cause keywords.
+
+**Checkpoint A (a status post, not a question).** With SendUserMessage, post identity, gate results, the benefit verdict, the choices in effect (mode, sign-off, print packet, send date), the `Tools:` line, and the estimated time and credits, in under 10 lines. For Deep, include that the run can use up to about 900 Tavily credits, nearly a free plan's whole month. Then keep going.
+
+Ask instead only if the request said "ask me first": then ask all five in ONE AskUserQuestion call: proceed (default yes), mode (Standard), sign-off ("A local volunteer"), print packet (only if no email), target send date (as soon as ready). Stop if confidence is under 70%, the gate failed or identity is ambiguous, whichever way Checkpoint A ran.
+
+## Step 2: Foundation research + funder sweep (in parallel)
+- Launch the Step 2 briefs (2-AC and 2-B) from `references/research-prompts.md` in one message.
+- While they run, prepare the funder sweep: pick the cities, Tavily-extract the Instrumentl city pages and run `scripts/sweep_list.py`. Then launch the sweep agent(s) right away; they need only the cause keywords from `intake.md`.
+- As each Step 2 agent finishes, run `python3 <SKILL_DIR>/scripts/grade_fragment.py <WORK> --mode <mode> --only <ID>`. If it fails, launch its rerun at once (rerun rules are under Step 3).
+- When both Step 2 reports pass, or their reruns finish, write `factsheet.md` (the final Block A), including the "already funded by" list and the cause keywords.
+
+## Step 3: Research fragments, graded as they land
+Launch the Step 3 fragments for the mode in one message. Fill each brief's blocks and budgets. If there are no faith ties, give the faith-and-program fragment's faith half to the organization's biggest program instead.
+
+Don't wait for all of them. As each fragment's completion notification arrives, run `grade_fragment.py <WORK> --mode <mode> --only <ID>`. If it fails, launch the rerun brief for it immediately, so the rerun overlaps the agents still working. When a rerun finishes, touch `research/<ID>.rerun-done` and grade it again with `--only`. Never rerun twice; anything still thin goes forward with a note in `status.md`.
+
+## Step 4: Final grade, merge, compile
+Start when every fragment, every rerun and the sweep have finished.
+1. `python3 <SKILL_DIR>/scripts/grade_fragment.py <WORK> --mode <mode>` (all files) as the final check. Any failure without a `.rerun-done` gets its one rerun now.
+2. `python3 <SKILL_DIR>/scripts/merge_research.py <WORK>`. This also adds the sweep survivors and flags any candidate that already funds the organization. Read `candidates.md`, conflicts first.
+3. Follow `references/compile-and-score.md` (buckets, scoring, conflicts, Top 5 rule, timing scan) and write `shortlist.md`.
+
+## Step 5: Independent verification (3 agents in parallel)
+Run V1, V2 and V3 with every claim copied word for word from `shortlist.md`. V2 holds whatever Firecrawl has left, for the IRS returns that settle a question. In its claims list, mark which foundations need a return read, in this order: possible top-5 picks with no website, then funders whose sources disagree on whether they accept requests, then unknown "preselected only" boxes. Everything else uses Granted's copy of the return, labeled with its year. Each verifier also reports giving fit. Apply the results: corrections, drops, watch-list moves, how-to-apply details and "how sure" labels.
+
+## Step 6: Data, final review, gate, build
+1. Write `data.json` per `references/data-schema.md` (`assets/example-data.json` is a full, fictional example), using the Checkpoint A choices. Every firm date needs `next_quote`: the funder's own words with that date, from a fragment's `deadline_quote` or a verifier's quote, read live.
+2. `python3 <SKILL_DIR>/scripts/validate_data.py <WORK>/data.json --forbid "<user's real name>"` (leave out `--forbid` if the name isn't known), then fix everything it flags.
+3. `python3 <SKILL_DIR>/scripts/list_links.py <WORK>/data.json > <WORK>/links.txt`. Links that a Step 5 verifier already quoted for the same funder are marked "opened in Step 5", so the reviewer opens only the rest. Then launch the final review brief (audit + skeptic) and wait for it.
+4. Apply `review.json`:
+   - fix every mismatch and replace broken links
+   - for skeptic challenges backed by a quote, follow the recommendation
+   - concerns without a quote become "watch" notes, not demotions
+5. Re-run the validator. Then run `python3 <SKILL_DIR>/scripts/gate.py <WORK> --mode <mode>`. **Do not build until the gate opens.**
+6. Build:
+   ```
+   python3 <SKILL_DIR>/scripts/build_workbook.py <WORK>/data.json <WORK>/out
+   python3 <SKILL_DIR>/scripts/build_onepager.py <WORK>/data.json <WORK>/out
+   python3 <SKILL_DIR>/scripts/build_print_packet.py <WORK>/data.json <WORK>/out   # if chosen
+   python3 <SKILL_DIR>/scripts/check_outputs.py <WORK>/out --sender "<sign-off>" --forbid "<user's real name>"
+   ```
+   If the xlsx skill is available, run its `recalc.py` on the workbook and require 0 errors.
+7. Render the PDFs and workbook to page images and look at them. Fix overflow and empty cells.
+
+## Step 7: Handoff and Checkpoint B
+Recommend a send date and drop-off day from the timing scan and the organization's hours. Send the files with SendUserFile. Show the email with the message-compose tool if available, otherwise in a code block. If the session is attached to a Project, save `shortlist.md` and a one-paragraph status there. Report the time taken and the credits spent from `status.md`.
+
+**Checkpoint B.** The user reviews and sends the email themselves. After any edit, rebuild from `data.json` and re-run `validate_data.py` and `check_outputs.py`.
+
+## Quality gates (`gate.py` enforces the starred items)
+- [*] the tool check's `Tools:` line, intake, fact sheet, fragments for the mode, sweep, grades with reruns recorded, candidates, shortlist, 3 verifications and the final review all exist
+- [*] `validate_data.py` passes (fields, weekdays, placeholders, email vs. files, forbidden name, top 5 confirmed, every firm date backed by the funder's own live quote)
+- [ ] Every prospect has an official link that opens and a "how sure" label, and every date is labeled
+- [ ] Every rule in `references/lessons.md` has been checked against this organization
+- [ ] The urgent item (if any) appears in all deliverables and in the email
+- [ ] `check_outputs.py` passes and workbook formulas have 0 errors; the one-pager is exactly one page
+- [ ] Time and credit spend recorded in `status.md`
+
+## Manual mode
+Do Step 1 yourself. Then output the Step 2, 3 and 5 briefs as copy-paste blocks for separate Research-mode chats, asking for "a doc or PDF" instead of a JSON file. Save each pasted report as `research/<ID>.json` in the Block C shape. Run the sweep yourself. Continue from Step 4. This is how the original hand-run project worked.

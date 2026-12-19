@@ -1,0 +1,12 @@
+{
+  "name": "grant-research-automation",
+  "version": "1.0.0",
+  "description": "Turns one line into a researched, fact-checked grant prospect list for a U.S. nonprofit: a spreadsheet, a one-page PDF, an optional print packet and a draft handoff email, built from public sources only.",
+  "author": {
+    "name": "v3vermillion"
+  },
+  "homepage": "https://github.com/v3vermillion/grant-research-automation",
+  "repository": "https://github.com/v3vermillion/grant-research-automation",
+  "license": "MIT",
+  "keywords": ["grants", "nonprofit", "fundraising", "prospect research", "volunteer"]
+}

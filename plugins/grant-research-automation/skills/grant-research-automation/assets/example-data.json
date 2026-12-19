@@ -1,0 +1,367 @@
+{
+ "org": {
+  "name": "Example Community Pantry",
+  "short": "ECP",
+  "ein": "00-0000000",
+  "city": "Example City, ST",
+  "address": "100 Main Street, Example City, ST 00000",
+  "email": "info@example.org",
+  "phone": "555-0100"
+ },
+ "plan_year": 2027,
+ "prepared": "December 2026",
+ "sender": "A local volunteer",
+ "title": "2027 Grant Opportunities for Example Community Pantry",
+ "file_stem": "Example Community Pantry 2027 Grant Opportunities",
+ "onepager_stem": "Example Community Pantry 2027 Grants One-Page Summary",
+ "packet_stem": "Example Community Pantry 2027 Grants Print Packet",
+ "what_this_is": "FICTIONAL EXAMPLE: every organization, funder, person and link here is made up to show the format. Dozens of possible funders were researched from public sources and narrowed to the 8 that best fit Example Community Pantry (food pantries in the county, open to all). A second check confirmed each one on the funder's own site or IRS return where possible. Nobody has contacted any funder on ECP's behalf.",
+ "urgent": {
+  "heading": "Do this first",
+  "text": "Example Community Foundation's Hunger Relief Fund has one round a year. It opens Monday, February 1 and closes Monday, March 1. Create the free portal account by January 15 so the application is ready in time.",
+  "pdf_text": "**Do this first: Example Community Foundation.** Its Hunger Relief Fund has one round a year: it **opens Monday, February 1 and closes Monday, March 1**. Create the free portal account by January 15."
+ },
+ "print_note": "These same files were sent by email. Open that email to copy and paste any of the ready-to-use text.",
+ "prospects": [
+  {
+   "name": "Example Community Foundation – Hunger Relief Fund",
+   "type": "Foundation",
+   "amount": "$5,000–$25,000; food pantries usually get $10,000–$15,000",
+   "amount_short": "$5,000–$25,000 (pantries ~$12,000)",
+   "next": "Opens Mon, Feb 1, 2027; closes Mon, Mar 1, 2027 (one round a year)",
+   "next_quote": "\"Hunger Relief Fund: applications open February 1, 2027 and close March 1, 2027.\" (https://www.example.org/community-foundation/hunger-relief) [fictional]",
+   "how": "Create a free account on the foundation's grant portal, then submit the online application with the 990, budget and board list.",
+   "effort": "Medium",
+   "watch": "Only one round a year, so missing March 1 means waiting until 2028. Funds groups inside the county only.",
+   "similar": "Northside Food Shelf $12,000 (2026); Hilltop Church Pantry $10,000 (2026)",
+   "contact": "Pat Example, Program Officer · grants@example.org · 555-0101",
+   "sure": "Confirmed on funder's site",
+   "link": "https://www.example.org/community-foundation/hunger-relief",
+   "why": "The largest likely grant, and it funds food pantries like this one every year.",
+   "first": "Create the portal account by Fri, Jan 15, 2027 so the application is ready when the round opens."
+  },
+  {
+   "name": "Riverbend Family Foundation",
+   "type": "Foundation",
+   "amount": "$2,000–$10,000",
+   "next": "Fri, Apr 16, 2027; then Oct 15",
+   "next_quote": "\"Deadlines: April 16 and October 15 each year.\" (https://www.example.org/riverbend/guidelines) [fictional]",
+   "how": "Mail or email a two-page letter: the need, the amount requested, how it will be spent, plus the IRS letter.",
+   "effort": "Low",
+   "watch": "Prefers specific projects (a freezer, a summer program) over general operating costs.",
+   "similar": "Eastside Meals on Wheels $5,000 (2025); Valley Youth Pantry $3,500 (2026)",
+   "contact": "Riverbend Family Foundation, 200 River Road, Example City, ST 00000 · 555-0102",
+   "sure": "Confirmed on funder's site",
+   "link": "https://www.example.org/riverbend/guidelines",
+   "why": "A short letter is all it asks for, and it gives to local food programs twice a year.",
+   "first": "Draft the two-page letter around one project, such as a new freezer."
+  },
+  {
+   "name": "Hometown Bank Community Giving",
+   "type": "Corporate",
+   "amount": "$500–$5,000",
+   "next": "Rolling (any time; decisions within 6 weeks)",
+   "how": "Apply online on the bank's community giving page. A branch manager's support helps.",
+   "effort": "Low",
+   "watch": "Excludes religious activities; describe the pantry's services only.",
+   "similar": "Example City Food Shelf $2,500 (2026)",
+   "contact": "communitygiving@example.com",
+   "sure": "Confirmed on funder's site",
+   "link": "https://www.example.com/hometown-bank/community-giving",
+   "why": "Quick, rolling, and it already supports food pantries in this city.",
+   "first": "Ask the nearest branch manager to mention the pantry, then apply online."
+  },
+  {
+   "name": "Fresh Market Grocers – Community Grants",
+   "type": "Corporate",
+   "amount": "$1,000–$3,000",
+   "next": "Quarterly; next round closes Wed, Mar 31, 2027, then Jun 30",
+   "next_quote": "\"Quarterly deadlines: March 31, June 30, September 30 and December 31.\" (https://www.example.com/fresh-market/grants) [fictional]",
+   "how": "Online form on the grocer's website. Needs an organizational email address.",
+   "effort": "Low",
+   "watch": "Only one grant per organization in a 12-month period.",
+   "similar": "Southside Food Pantry $2,000 (2026)",
+   "contact": "grants@example.com",
+   "sure": "Confirmed on funder's site",
+   "link": "https://www.example.com/fresh-market/grants",
+   "why": "A food-focused company grant with an easy form and four rounds a year.",
+   "first": "Set up an organizational email address, then submit the form before March 31."
+  },
+  {
+   "name": "County Emergency Food and Shelter Program",
+   "type": "Government",
+   "amount": "$3,000–$15,000 for food purchases",
+   "next": "2027 dates not published (2026 round: Apr 1 – May 15)",
+   "how": "The county's local board announces the round; apply through the county human services office.",
+   "effort": "Medium",
+   "watch": "Requires a simple financial statement and a fiscal-year budget. Funds food purchases, not staff.",
+   "similar": "Three county pantries received $4,000–$12,000 (2026)",
+   "contact": "County Human Services, 555-0103",
+   "sure": "Confirmed on funder's site. 2027 dates not yet posted",
+   "link": "https://www.example.gov/county/emergency-food",
+   "why": "Steady public money for food purchases that local pantries get every year.",
+   "first": "Ask the county office in February to add the pantry to the round's mailing list."
+  },
+  {
+   "name": "St. Example Parish Outreach Fund",
+   "type": "Faith",
+   "amount": "$500–$2,000",
+   "next": "Not published; last was Sep 1, 2026",
+   "how": "Short letter to the outreach committee.",
+   "effort": "Low",
+   "watch": "No website. Call first to confirm the deadline.",
+   "similar": "Two local pantries $1,000 each (2025)",
+   "contact": "Parish office, 555-0104",
+   "sure": "From its IRS filing (2025), via Granted. Confirm by phone",
+   "link": "https://projects.propublica.org/nonprofits/"
+  },
+  {
+   "name": "Example City Rotary Club",
+   "type": "Civic",
+   "amount": "$500–$2,500",
+   "next": "Expected spring 2027 (last was Apr 30, 2026)",
+   "how": "One-page request to the club's community service chair.",
+   "effort": "Low",
+   "watch": "A member presenting the request helps a lot.",
+   "similar": "Youth backpack program $1,500 (2026)",
+   "contact": "rotary@example.org",
+   "sure": "Confirmed on funder's site",
+   "link": "https://www.example.org/rotary/community-grants"
+  },
+  {
+   "name": "Neighbors United Foundation – Small Grants",
+   "type": "Foundation",
+   "amount": "Up to $1,500",
+   "next": "Not published; last was Oct 1, 2026",
+   "how": "Online form; short answers only.",
+   "effort": "Low",
+   "watch": "Volunteer-run groups only, which fits.",
+   "similar": "Westside Pantry $1,500 (2026)",
+   "contact": "info@example.org",
+   "sure": "Partly confirmed. 2027 deadline not posted",
+   "link": "https://www.example.org/neighbors-united/small-grants"
+  }
+ ],
+ "partners": [
+  [
+   "Regional Food Bank (Agency Services)",
+   "Whether the food bank offers capacity grants for freezers and shelving",
+   "Funds equipment at partner pantries most years",
+   "ECP's agency representative"
+  ],
+  [
+   "Example City Council office",
+   "Whether the city has a community fund for food programs",
+   "Small city grants are often announced only locally",
+   "555-0105"
+  ]
+ ],
+ "extras": [
+  [
+   "Grocery store food-rescue program",
+   "Free surplus food pickups",
+   "Any time",
+   "Ask the store manager"
+  ],
+  [
+   "Employee volunteer days",
+   "Volunteers and sometimes a small donation",
+   "Any time",
+   "Ask local employers' community teams"
+  ]
+ ],
+ "watch": [
+  [
+   "Big Regional Foundation",
+   "Invitation only and mostly funds larger agencies",
+   "Look again in 2028"
+  ],
+  [
+   "State Hunger Grant",
+   "No 2027 round announced",
+   "Check the state agency's site in the summer"
+  ]
+ ],
+ "calendar": [
+  {
+   "when": "Now – Fri, Jan 15, 2027",
+   "who": "Example Community Foundation",
+   "what": "Create the grant portal account",
+   "type": "Suggested",
+   "near_term": true
+  },
+  {
+   "when": "January",
+   "who": "Hometown Bank",
+   "what": "Apply online (rolling)",
+   "type": "Rolling",
+   "near_term": true
+  },
+  {
+   "when": "January",
+   "who": "Fresh Market Grocers",
+   "what": "Set up an organizational email, then apply",
+   "type": "Suggested",
+   "near_term": true
+  },
+  {
+   "when": "Mon, Feb 1, 2027",
+   "who": "Example Community Foundation",
+   "what": "Hunger Relief Fund opens",
+   "type": "Published",
+   "near_term": true
+  },
+  {
+   "when": "February",
+   "who": "County Emergency Food and Shelter Program",
+   "what": "Ask to be added to the round's mailing list",
+   "type": "Suggested",
+   "near_term": true
+  },
+  {
+   "when": "February",
+   "who": "St. Example Parish",
+   "what": "Call to confirm the fall deadline",
+   "type": "Suggested",
+   "near_term": true
+  },
+  {
+   "when": "Mon, Mar 1, 2027",
+   "who": "Example Community Foundation",
+   "what": "Hunger Relief Fund closes",
+   "type": "Published",
+   "near_term": true
+  },
+  {
+   "when": "Wed, Mar 31, 2027",
+   "who": "Fresh Market Grocers",
+   "what": "Quarterly round closes",
+   "type": "Published",
+   "near_term": true
+  },
+  {
+   "when": "April",
+   "who": "County Emergency Food and Shelter Program",
+   "what": "2027 round expected (2026: Apr 1 – May 15)",
+   "type": "Expected",
+   "near_term": false
+  },
+  {
+   "when": "Fri, Apr 16, 2027",
+   "who": "Riverbend Family Foundation",
+   "what": "Spring deadline",
+   "type": "Published",
+   "near_term": false
+  },
+  {
+   "when": "Spring",
+   "who": "Example City Rotary Club",
+   "what": "Community grants expected",
+   "type": "Expected",
+   "near_term": false
+  },
+  {
+   "when": "September",
+   "who": "St. Example Parish",
+   "what": "Outreach Fund expected (last was Sep 1)",
+   "type": "Expected",
+   "near_term": false
+  },
+  {
+   "when": "October",
+   "who": "Neighbors United Foundation",
+   "what": "Small grants expected (last was Oct 1)",
+   "type": "Expected",
+   "near_term": false
+  },
+  {
+   "when": "Fri, Oct 15, 2027",
+   "who": "Riverbend Family Foundation",
+   "what": "Fall deadline",
+   "type": "Published",
+   "near_term": false
+  }
+ ],
+ "checklist": [
+  [
+   "IRS determination letter",
+   "Nearly every funder",
+   "ECP's files, or the IRS Tax Exempt Organization Search"
+  ],
+  [
+   "Latest Form 990 or 990-EZ",
+   "Foundations",
+   "ECP's files"
+  ],
+  [
+   "Board list with titles",
+   "Foundations",
+   "ECP's files"
+  ],
+  [
+   "One-page 2027 budget",
+   "Most funders",
+   "From ECP's books"
+  ],
+  [
+   "Last year's financial statement",
+   "Most funders",
+   "From ECP's books"
+  ],
+  [
+   "Client counts (people, families, seniors)",
+   "Every funder",
+   "ECP's sign-in records"
+  ],
+  [
+   "Organizational email address",
+   "Company funders",
+   "A free nonprofit email program"
+  ],
+  [
+   "Bank details for direct deposit",
+   "Company funders",
+   "ECP's bank"
+  ]
+ ],
+ "kit_texts": [
+  {
+   "heading": "About Example Community Pantry (copy into any application)",
+   "note": "Fictional example text. Replace with the organization's own facts.",
+   "text": "Example Community Pantry is an all-volunteer food pantry at 100 Main Street in Example City (501(c)(3)). We give groceries to about 300 families a month, open to anyone in the county who needs food.",
+   "page_break_after": false
+  },
+  {
+   "heading": "Portal setup reminder: by January 15",
+   "note": "Fill in the name and title before using.",
+   "text": "To: grants@example.org\nSubject: Question about the 2027 Hunger Relief Fund – Example Community Pantry\n\nHello,\n\nExample Community Pantry plans to apply to the 2027 Hunger Relief Fund. Could you confirm that all-volunteer pantries are eligible?\n\nThank you,\n[Name], [Title]",
+   "page_break_after": false
+  },
+  {
+   "heading": "Phone script for funders without a website",
+   "note": "Use for the parish fund and any funder that asks you to call first.",
+   "text": "\"Hello, my name is [Name] with Example Community Pantry, an all-volunteer food pantry in Example City. We'd like to send a grant request. Could you tell me the deadline, who to address it to, and what to include?\"",
+   "page_break_after": false
+  }
+ ],
+ "onepager": {
+  "calendar_rows": 11,
+  "ready": [
+   "IRS determination letter",
+   "Latest Form 990",
+   "Board list with titles",
+   "One-page 2027 budget",
+   "Last year's financial statement",
+   "Client counts: people, families, seniors"
+  ],
+  "partner_lines": [
+   "**Regional Food Bank:** capacity grants for freezers and shelving.",
+   "**Example City Council:** whether the city has a community fund for food programs."
+  ]
+ },
+ "email": {
+  "to": "info@example.org",
+  "subject": "A free 2027 grant list for Example Community Pantry (no reply needed)",
+  "body": "Hello Example Community Pantry team,\n\nI'm a local volunteer, and I put together a list of grant opportunities for Example Community Pantry for 2027 as a gift. It's attached as a spreadsheet and a one-page summary. There's nothing to sign up for, and no reply is needed.\n\nOne item is time-sensitive: Example Community Foundation's Hunger Relief Fund has one round a year, open February 1 to March 1. Creating the free portal account by January 15 gets you ready.\n\nThe spreadsheet also has the top 5 opportunities, all 8 with how to apply, a 2027 calendar, and the documents most funders ask for. Everything came from public sources, and no one has contacted any funder on your behalf.\n\nThank you for all you do!\n\n~ A local volunteer"
+ }
+}

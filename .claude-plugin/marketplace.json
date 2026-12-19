@@ -1,0 +1,15 @@
+{
+  "name": "grant-research-automation",
+  "description": "A free, volunteer-built Claude plugin for researching grant prospects for U.S. nonprofits.",
+  "owner": {
+    "name": "v3vermillion"
+  },
+  "plugins": [
+    {
+      "name": "grant-research-automation",
+      "source": "./plugins/grant-research-automation",
+      "description": "Turns one line into a researched, fact-checked grant prospect list for a U.S. nonprofit, from public sources only.",
+      "version": "1.0.0"
+    }
+  ]
+}

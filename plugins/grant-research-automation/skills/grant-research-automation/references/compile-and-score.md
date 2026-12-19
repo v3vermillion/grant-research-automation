@@ -1,0 +1,61 @@
+# Step 4: Compile, judge and score
+
+Work from the JSON files in `<WORK>/research/`. Write the result to `<WORK>/shortlist.md`. That file is also what the verification briefs quote.
+
+## 1. Merge
+- Fragments that failed grading must have had their one rerun first (`grade_fragment.py`, rerun brief, `.rerun-done`).
+- Run `scripts/merge_research.py <WORK>`. It groups funders across fragments and lists conflicts first: a funder kept by one fragment but rejected by another, and funders with differing dates or amounts. It writes `candidates.md` (read this) and `merged.json` (open it only for details).
+- It keeps a funder's programs apart, lists peer grants from every fragment (rejected notes included) and flags candidates that already fund the organization.
+- It also adds funder-sweep survivors, found in "sweep" with a score and reasons, marked Unverified. Treat them as leads: confirm each on the funder's own page, or its Granted profile now plus its IRS return in Step 5, before it can be a prospect. Send each no-website survivor to V2 for its Part XV check.
+- Combine duplicates, keeping the most specific, best-sourced version of each field.
+- Apply every `fact_corrections` entry to the fact sheet (Block A), and record the change.
+- Resolve every listed conflict in section 4 before scoring.
+
+## 2. Sort each funder into one bucket
+| Bucket | Goes here when |
+|---|---|
+| **Prospects** | Open to this organization now or within the plan year, with a cash grant it can realistically win |
+| **Partners to ask** | Already funds or donates to the organization, or the money flows through an existing relationship (food bank, network, county pass-through), or it's invitation-only but the organization has a contact there |
+| **Small extras** | Under about $1,000, in-kind help, gift cards, or a third party (church, club, member) must apply |
+| **Watch list** (the workbook's More Leads) | Fits but isn't open, needs an audit or registration the organization lacks, needs youth participation, or might accept requests but that's unknown. Also: no grant round in the last two years, or most of its recent grants go outside the organization's county and neighboring counties. Judge geography by where the grants go, not the funder's address: a foundation with a local office can still send most of its grants two counties away |
+| **Rejected** | Wrong geography, wrong mission, excludes this kind of organization, preselected only, or national programs for large food banks only |
+
+## 3. Score each prospect 1-5 on five factors (25 max)
+| Factor | 5 means | 1 means |
+|---|---|---|
+| Fit | Mission, geography and faith rules clearly match, and it has funded similar groups | Only loosely related |
+| Size | Realistic award of $10,000+ for this organization | Under $1,000 |
+| Effort | Short form or letter, no audit, no new accounts | Long proposal, audit, multi-year reporting |
+| Timing | Actionable in the first three months after handoff | Nothing until late in the year, or dates unknown |
+| Confidence | Every key rule confirmed on the funder's own current page | Only aggregator data |
+
+Cut to the 8-15 highest scorers. Order the top 5 by score, breaking ties by which deadline comes first. Each top-5 entry needs a one-sentence "why it fits" and a concrete first step.
+
+**Top 5 rule (two tests; `validate_data.py` enforces the first).**
+1. Confirmed: its key rules are on its own current page, or on its IRS return read in this run. A funder known only from grant databases, Granted's copy of its return included, ranks below every confirmed prospect.
+2. Fits: its recent grants include groups like this one (same cause or basic needs, a similar size, in the area). A foundation that accepts requests but gives mostly to its own parish and church schools isn't a top-5 pick, even when confirmed.
+
+**Programs and peer grants.** Score each program of a funder on its own; `candidates.md` lists them separately. Use the "Peer grants seen" section for amounts and "similar groups funded", even when the grant was spotted in a rejected note.
+
+## 4. Resolve conflicts
+Make a table of conflicts: topic, what each source says, and your resolution. Default rules:
+- A funder's own current page beats any aggregator or news story.
+- A rule that would exclude the organization wins until a verifier disproves it. Keep the funder out or on the watch list in the meantime. One exception: when a tax return's "preselected only" box conflicts with the funder's own current website inviting applications (a form, portal or deadlines), the website wins. Keep it as a prospect and note the conflict, with a quick email to confirm as the first step.
+- If two official pages disagree (for example a parent company page and a regional page), use the one that governs the organization's region, and note the other.
+- "Already funds the organization" (flagged by the merge script): move it to Partners to ask, as a renewal or a larger request. Never list it as a new prospect.
+
+## 5. Timing scan (do not skip)
+List every action needed in the first 45 days after the planned handoff date. For each one, check:
+- Is this the only window this year? (For example, a quarterly funder whose hunger round happens once a year.)
+- Does it need an invitation, account setup or verification first?
+- Is the organization closed for holidays during the window?
+
+If any once-a-year window closes within about 30 days, it becomes the **urgent** item. It gets a red box at the top of every deliverable, a ready-to-send draft in the Application Kit, and a recommended handoff date early enough to meet it. Bring the handoff date to the user at Checkpoint B, or earlier if it changes the schedule.
+
+## 6. Shortlist file contents
+- Method and scoring table, with factor scores, for each prospect
+- Top 5 table and full prospect table
+- Partners, small extras, watch list and rejected list, each with reasons
+- Conflicts table and fact-sheet corrections
+- Timing scan, with the recommended handoff date
+- Common application packet: the documents that most prospects require

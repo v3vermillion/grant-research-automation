@@ -1,0 +1,24 @@
+{
+  "mcpServers": {
+    "tavily": {
+      "type": "http",
+      "url": "https://mcp.tavily.com/mcp/"
+    },
+    "firecrawl": {
+      "type": "http",
+      "url": "https://mcp.firecrawl.dev/v2/mcp-oauth"
+    },
+    "tinyfish": {
+      "type": "http",
+      "url": "https://agent.tinyfish.ai/mcp"
+    },
+    "candid": {
+      "type": "http",
+      "url": "https://mcp.candid.org/mcp"
+    },
+    "granted": {
+      "type": "http",
+      "url": "https://grantedai.com/api/mcp/mcp"
+    }
+  }
+}
