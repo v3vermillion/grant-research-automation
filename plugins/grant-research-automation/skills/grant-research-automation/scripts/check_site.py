@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read a charity's own website (free, no tool credits): emails, faith language, direct services, closure notices.
 
-Usage: python3 -I check_site.py URL [--save DIR]
+Usage: python3 -I check_site.py URL
 Reads the home page plus up to 5 same-site pages whose links mention contact, about, mission, services,
 programs, donate or help. Prints JSON. Exit 3 if the home page can't be read from this workspace; the run
 then reads the same pages with WebFetch (free) and, only if that is refused, with Tavily extract.

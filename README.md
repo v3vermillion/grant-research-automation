@@ -48,7 +48,7 @@ Use grant-research-automation. Go.
 
 ![Sample workbook, Top 5 tab: funder, typical amount, next date, why it fits, first step and a link for each](docs/images/example-workbook-top-5.png)
 
-See [`examples/`](examples/) for all three sample files. The example organization, funders, people and links are made up.
+See [`examples/`](examples/) for all three sample files. The example organization, funders and people are made up, and the links go to example addresses (apart from one to ProPublica's nonprofit search).
 
 ## Quick start
 
@@ -81,16 +81,16 @@ The plugin connects to these with your own accounts:
 |---|---|---|---|
 | [Tavily](https://www.tavily.com/) | Main web search and page reading | Required | 1,000 credits a month |
 | [Firecrawl](https://www.firecrawl.dev/) | Backup for tax returns the IRS hasn't posted yet | Recommended | 1,000 credits a month. In testing, the connector also hit a smaller daily cap that reset the next day |
-| [TinyFish](https://www.tinyfish.ai/) | Backup for search, page reading and tax returns | Recommended | Search and page reading are free within rate limits; browser runs use starter credits |
+| [TinyFish](https://www.tinyfish.ai/) | Backup for page reading and tax returns | Recommended | Search and page reading are free within rate limits; browser runs use starter credits |
 | [Candid](https://candid.org/) | Nonprofit lookups, grant counts and "accepts applications" flags | Recommended | Free account |
-| [Granted](https://grantedai.com/) | Foundation profiles and grant search | None needed | Free; a free account raises the usage limit |
+| [Granted](https://grantedai.com/) | Foundation profiles and name lookups | None needed | Free; a free account raises the usage limit |
 | [Apify](https://apify.com/) | Facebook page details and recent posts, and live page reads | Optional | $5 of usage a month; a run uses about $0.30 to $0.50 |
 
 Free tiers change. The figures above were checked against each service's pricing page in December 2026.
 
 ### Network access for the scripts
 
-Besides the connectors, the plugin's Python scripts download free public data straight from four sites. No account or key is involved.
+Besides the connectors, the plugin's Python scripts download free public data straight from four sites. No account or key is involved: these are ordinary requests for public files and pages, and the only identifier in them is an organization's tax ID (EIN).
 
 | Site | What the scripts read there |
 |---|---|
@@ -99,12 +99,16 @@ Besides the connectors, the plugin's Python scripts download free public data st
 | `www2.census.gov` | County poverty estimates and the ZIP-to-county table |
 | `funders.opengrants.io` | A public index of foundation grants, built from foundations' tax returns |
 
+Two more kinds of request can happen. The first time a script needs one of two small Python packages (`xlrd`, `zipfile-deflate64`) it installs it from PyPI, which Claude allows by default. In Find mode, a script also opens the public website of each charity it is checking; if that is blocked, Claude's own web tools read the site instead.
+
 Where to allow them:
 
 - **Claude on the web or desktop:** Settings › Capabilities › **Allow network egress**. If your settings limit code execution to package managers only, add the four sites to the allowed domains. On Team and Enterprise plans an owner does this in Organization settings › Capabilities ([Anthropic's guide](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude)).
 - **Claude Code:** the scripts use your machine's own network, so there is nothing to set.
 
-If the sites can't be reached, a run for a named organization still finishes: it reads tax returns through Firecrawl, TinyFish or Granted instead, skips the peer-funder leads, and notes "IRS check: unavailable" in its status. Find mode depends on this data, so it stops and names the site it couldn't reach.
+If `apps.irs.gov` can't be reached, a run for a named organization still finishes: it reads tax returns through Firecrawl, TinyFish or Granted instead, goes without the peer-funder leads, and records "IRS check: unavailable" in its progress log. To get the IRS check, allow the sites and start the run again.
+
+Find mode stops and names the site if it can't reach `www.irs.gov` or `www2.census.gov`. Without `apps.irs.gov` or `funders.opengrants.io` it carries on, but skips the donated-goods correction or the funder test and says so next to each candidate.
 
 ## Install
 
@@ -115,7 +119,7 @@ Open the [plugins page](https://claude.ai/customize/plugins) and choose **Add**,
 - **Add marketplace** and enter `https://github.com/v3vermillion/grant-research-automation` (updates arrive automatically), or
 - **Upload plugin** and choose [`dist/grant-research-automation.plugin`](dist/grant-research-automation.plugin), downloaded from this repository.
 
-Make sure the plugin is turned on in your list of plugins. Anthropic doesn't review plugins added this way, so read what you install: [`SKILL.md`](plugins/grant-research-automation/skills/grant-research-automation/SKILL.md) is the whole procedure, in plain English.
+Make sure the plugin is turned on in your list of plugins. Anthropic doesn't review plugins added this way, so read what you install: [`SKILL.md`](plugins/grant-research-automation/skills/grant-research-automation/SKILL.md) is the main procedure, in plain English, and the folders beside it hold the research briefs, scoring rules and scripts.
 
 ### Claude Code
 
@@ -149,7 +153,7 @@ The plugin brings connectors for Tavily, Firecrawl, TinyFish, Candid and Granted
 
 The plugin finds Tavily under any connector name. Never paste an API key into a chat.
 
-**Apify (optional).** Connect Apify from the plugins page if you want it. It reads an organization's Facebook page and recent posts (the page often lists an email the website doesn't, and thank-you posts name current supporters) and reads web pages live. Without it, the plugin uses Tavily for those jobs. Each run checks your Apify balance and spends at most $0.50.
+**Apify (optional).** The plugin doesn't include an Apify connector. If you want it, add [Apify's own connector](https://mcp.apify.com/) in Claude's connector settings. It reads an organization's Facebook page and recent posts (the page sometimes lists an email the website doesn't, and thank-you posts name current supporters) and reads web pages live. Without it, the plugin uses Tavily for those jobs. Each run checks your Apify balance, caps what each call may spend, and aims to stay under $0.50 in total.
 
 ## Use it
 
@@ -175,9 +179,9 @@ Use grant-research-automation. Go.
 
 1. **Data screen.** It scores U.S. 501(c)(3) charities from IRS and Census files on need: county poverty, months of cash on hand, deficits and falling revenue. It looks at groups that serve people directly (food, shelter, recovery, clinics, emergency aid), file a Form 990 or 990-EZ and report roughly $100,000 to $2.5 million a year. Schools, hospitals, foundations and chapters of large national organizations are left out.
 2. **Funder test.** It corrects food pantries for donated food (which inflates their revenue), then checks how many foundations already fund each candidate. Well-funded groups drop out; groups with few or no foundation funders move up.
-3. **Web checks.** It checks the strongest candidates in order (website or Facebook page, public email, direct service, activity in the last six months, no closure notice) and posts the first one that passes every check, with the line that starts its run.
+3. **Web checks.** It checks the strongest candidates in order (website or Facebook page, public email, direct service, recent dated activity, no closure notice) and posts the first one that passes every check, with the line that starts its run.
 
-It uses no Tavily or Firecrawl credits. Add `find and run` to go straight into the research.
+It normally uses no Tavily or Firecrawl credits. Add `find and run` to go straight into the research.
 
 To skip organizations you've already helped, name them in the request:
 
@@ -197,7 +201,7 @@ Add any of these words to the start line:
 | `print` | Also build the print packet | Only if no email is found |
 | `sign as <name>` | Your sign-off on the files and email | "A local volunteer" |
 | `send by <date>` | Target send date | As soon as it's ready |
-| `ask me first` | Ask five setup questions before starting | No questions |
+| `ask me first` | Ask five setup questions after the entry check, before research | No questions |
 | `go anyway` | Run even if Tavily is out of credits, on free web search | Stop and say so |
 | *(no organization name)* | Find mode: pick an organization that most needs a list | — |
 | `find and run` | Find mode, then a full run for the pick | Find only |
@@ -217,13 +221,13 @@ flowchart TD
     F --> G(["Spreadsheet, PDFs and a draft email for you to review and send"])
 ```
 
-1. **Identity and entry check.** Finds the organization's EIN, website, email and Facebook page, and reads its newest tax return from the IRS's own e-file data. The run stops early if the group has no full Form 990 or 990-EZ from the last two years (for example, it files only the 990-N postcard), if two organizations could match the name, or if there isn't enough public information to do good work.
+1. **Identity and entry check.** Finds the organization's EIN, website, email and Facebook page, and reads its newest tax return from the IRS's own e-file data. The run stops early if the group has no full Form 990 or 990-EZ from the last two years (for example, it files only the 990-N postcard), if two organizations could match the name, if basic public information is missing (a page describing its programs, a way to contact it, a clear service area), or if this first check finds the group is unlikely to benefit from a grant list.
 2. **Research.** Parallel research agents cover foundations, companies, faith and civic groups, government programs and peer grantees, plus a sweep of local foundations. A script also lists who already funds similar groups nearby, from foundations' own tax returns.
-3. **Grading, merging and tax-return check.** Scripts grade each research report, rerun thin ones once and merge everything into one candidate list. Then every candidate foundation's newest IRS return is read: most family foundations fund only groups they pick themselves, and the return says so.
+3. **Grading, merging and tax-return check.** A script grades each research report (a thin one is rerun once) and another merges everything into one candidate list. Then the newest IRS return of every candidate that has a tax ID is read: most family foundations fund only groups they pick themselves, and the return says so.
 4. **Independent verification.** Three separate agents re-check every claim against the funder's own website or IRS return. Funders that can't be confirmed stay out of the top 5.
-5. **Final review and build.** A reviewer agent audits links and argues against the top picks; a validator blocks unquoted deadlines, missing links and leftover placeholders; a gate script refuses to build until every step has left its output. Then the files are built and checked.
+5. **Final review and build.** A reviewer agent audits links and argues against the top picks; a validator blocks unquoted deadlines, missing links and leftover placeholders; a gate script lists any step that hasn't left its output, and nothing is built until it passes. Then the files are built and checked.
 
-The whole procedure is one readable file, [`SKILL.md`](plugins/grant-research-automation/skills/grant-research-automation/SKILL.md), with the research briefs, scoring rules and lessons from earlier runs in [`references/`](plugins/grant-research-automation/skills/grant-research-automation/references/).
+The main procedure is one readable file, [`SKILL.md`](plugins/grant-research-automation/skills/grant-research-automation/SKILL.md), with Find mode, the research briefs, scoring rules and lessons from earlier runs in [`references/`](plugins/grant-research-automation/skills/grant-research-automation/references/).
 
 **Ground rules built in**
 
@@ -250,19 +254,19 @@ These are a small number of tests by one person, not a benchmark. Treat every li
 | | Standard | Deep |
 |---|---|---|
 | Time | 50 to 80 minutes | 80 to 120 minutes |
-| Research agents | 12 to 14 | 16 to 19 |
+| Agents in total (research, verification, review) | 12 to 14 | 16 to 19 |
 | Tavily credits | up to about 340 | up to about 900 (nearly a free month) |
-| Firecrawl credits | usually 0 to 20 | usually 0 to 20 |
+| Firecrawl credits | usually 0 to 20, capped at about 100 | usually 0 to 20, capped at about 100 |
 | Apify (optional) | about $0.30 to $0.50 | about $0.40 to $0.50 |
 
-Find mode uses no Tavily or Firecrawl credits, and a few cents of Apify if it's connected. Claude usage is the largest cost: each research agent uses roughly 90,000 tokens just to start.
+Find mode normally uses no Tavily or Firecrawl credits, and a few cents of Apify if it's connected. Claude usage is the largest cost: each agent uses roughly 90,000 tokens just to start.
 
 **Limits**
 
 - It's for U.S. nonprofits that file a full Form 990 or 990-EZ.
 - It finds and checks prospects. It doesn't write applications, and no list guarantees a grant.
 - Funders change their rules and dates. Review everything before sending, and open each link before applying.
-- IRS data runs 6 to 18 months behind, so Find mode also checks each candidate's website, Facebook page and state record before picking it.
+- IRS data runs 6 to 18 months behind, so Find mode also looks for recent, dated activity on each candidate's website or Facebook page (or in news or its state record) before picking it.
 - Find mode ranks by what public records show. It can't see private facts, such as a grant that's about to arrive.
 
 ## Privacy and safety
@@ -282,9 +286,9 @@ Find mode uses no Tavily or Firecrawl credits, and a few cents of Apify if it's 
 | "Tavily is out of credits" | Tavily's free plan refreshes monthly. Wait, or reply `go anyway` to continue on free web search (slower and thinner). |
 | A service won't connect, or its sign-in expired | On the plugins page, choose **Reconnect**. If that fails, disconnect it and connect again in a private browser window with other Claude tabs closed. |
 | The plugin doesn't start | Check that it's turned on in your list of plugins and that code execution is on, and start your message with `Use grant-research-automation`. |
-| The status says "IRS check: unavailable", or Find mode says "DATA SOURCE UNREACHABLE" | The scripts couldn't reach a public-data site. Allow the four sites under [Network access for the scripts](#network-access-for-the-scripts), then type `continue`. |
-| Firecrawl or TinyFish is out of credits | Nothing to do: the plugin switches to the next backup and says so in its status post. |
-| The run stopped at the entry check | The organization doesn't have enough public information (for example, it files only the 990-N postcard). The status post says what's missing. |
+| The run reports "DATA SOURCE UNREACHABLE" or "IRS check: unavailable" | The scripts couldn't reach a public-data site. Allow the four sites under [Network access for the scripts](#network-access-for-the-scripts), then start the run again. |
+| Firecrawl or TinyFish is out of credits | Nothing to do: the plugin switches to the next backup. |
+| The run stopped at the entry check | Basic public information is missing (for example, the group files only the 990-N postcard), two organizations match the name, or the first check found the group unlikely to benefit from a list. The message says what's missing and what would unblock it. |
 | A connector was just added but the run can't see it | Start a new chat. A chat keeps the list of tools it started with. |
 
 Something else? [Open an issue](https://github.com/v3vermillion/grant-research-automation/issues/new/choose) and include the status post, without any API keys.

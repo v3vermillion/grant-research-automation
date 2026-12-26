@@ -4,7 +4,7 @@ One skill, `grant-research-automation`, with connectors for Tavily, Firecrawl, T
 
 ## Install
 
-In Claude on the web or the desktop app, open the [plugins page](https://claude.ai/customize/plugins), choose **Add** › **Add marketplace** and enter `v3vermillion/grant-research-automation`.
+In Claude on the web or the desktop app, open the [plugins page](https://claude.ai/customize/plugins), choose **Add** › **Add marketplace** and enter `https://github.com/v3vermillion/grant-research-automation`.
 
 In Claude Code 2.1.275 or later:
 

@@ -58,7 +58,8 @@ if ik:
                 r["why"] = [w for w in r["why"] if not w.startswith("cash ")] + [
                     f"cash {m:.1f} months on a cash basis (${r['noncash']:,} of revenue was donated goods, tax year {d['tax_period'][:4]})"]
         else:
-            r["why"].append("in-kind heavy: cash basis not checked (return not in IRS e-file data); treat size and cash as rough")
+            why_not = "IRS e-file site unreachable" if d.get("unreachable") else "return not in IRS e-file data"
+            r["why"].append(f"in-kind heavy: cash basis not checked ({why_not}); treat size and cash as rough")
     dropped = [r for r in rows if r.get("drop_reason")]
     rows = [r for r in rows if not r.get("drop_reason")]
     for r in dropped:

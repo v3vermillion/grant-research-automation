@@ -46,6 +46,11 @@ for line in p.stdout.splitlines():
         d = json.loads(line); recs[d["ein"]] = d
     except ValueError:
         pass
+if recs and all(d.get("unreachable") for d in recs.values()):
+    # Nothing could be read: say so instead of writing a table that looks like "no returns posted yet".
+    print("DATA SOURCE UNREACHABLE: apps.irs.gov (no return could be read). Follow the 'DATA SOURCE UNREACHABLE' row in SKILL.md: "
+          'keep the older route and add "IRS check: unavailable" to status.md.', file=sys.stderr)
+    sys.exit(2)
 json.dump(recs, open(os.path.join(work, "irs.json"), "w"), indent=1)
 
 
@@ -58,6 +63,9 @@ def short(v):
 rows = []
 for e, name in by_ein.items():
     d = recs.get(e, {})
+    if d.get("unreachable"):
+        rows.append(f"| {name} | {e} | IRS site unreachable: not checked | | use the existing route (Firecrawl, TinyFish, then Granted's copy) | | |")
+        continue
     if not d.get("found"):
         rows.append(f"| {name} | {e} | not in IRS e-file data yet | | use the existing route (Firecrawl, TinyFish, then Granted's copy) | | |")
         continue

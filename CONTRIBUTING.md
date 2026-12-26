@@ -5,7 +5,7 @@ Thanks for helping. This plugin exists so volunteers can hand small nonprofits a
 ## Ways to help
 
 - **Report a run that went wrong.** A wrong deadline, a funder that turned out to be closed, a broken link, a step that stalled. Use the bug report form and include the run's status post.
-- **Share a funder rule that tripped a run.** The lessons in [`references/lessons.md`](plugins/grant-research-automation/skills/grant-research-automation/references/lessons.md) all came from real mistakes. New ones are welcome, written generically (no real organization named).
+- **Share a funder rule that tripped a run.** The lessons in [`references/lessons.md`](plugins/grant-research-automation/skills/grant-research-automation/references/lessons.md) came from real runs: mistakes made once, and the tool routes that worked. New ones are welcome, written generically (no real organization named).
 - **Fix or improve a script**, with a test.
 - **Improve the instructions** for a setup step that confused you.
 
@@ -76,7 +76,7 @@ A full run takes about an hour and uses search credits, so say in the pull reque
 
 - Plain words. The people who use this are volunteers, and the people who receive its files run small nonprofits.
 - Say what a thing does and what happens when it fails.
-- No real organizations, funders or people in examples, tests or docs.
+- No real organizations, funders or people in the example data, sample files or tests, and no real organization you ran the plugin for anywhere. (A few script notes name real funders where a recorded test result needs them; their details come from public IRS returns.)
 
 ## Code of conduct
 

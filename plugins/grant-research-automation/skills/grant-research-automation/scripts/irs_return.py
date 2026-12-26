@@ -13,8 +13,10 @@ the application section (who to write to, form and contents, deadlines, restrict
 the grants list (recipient, city, state, amount, purpose). For a 990 or 990-EZ it reports the basics only.
 Not covered: paper filers (rare for recent years) and returns the IRS hasn't published yet (it posts monthly, months late);
 those come back as found=false, and the skill falls back to its existing route.
+Exit 2 if an IRS index couldn't be downloaded and a return wasn't found: those records carry "unreachable": true, and
+stderr names the URL, so "the IRS site can't be reached from here" is never mistaken for "no return posted yet".
 """
-import csv, io, json, os, re, struct, sys, time, urllib.request, zipfile, zlib
+import csv, io, json, os, re, struct, sys, time, urllib.error, urllib.request, zipfile, zlib
 import xml.etree.ElementTree as ET
 try:  # some IRS batches use Deflate64, which plain zipfile can't open
     import zipfile_deflate64 as zipfile  # noqa: F811  (drop-in, patches zipfile)
@@ -54,14 +56,18 @@ def index(year):
             tmp = f"{p}.{os.getpid()}.tmp"  # write then rename, so agents reading at the same time never see half a file
             open(tmp, "wb").write(data)
             os.replace(tmp, p)
-        except Exception:
+        except Exception as ex:
             if not os.path.exists(p):
+                # A 404 only means the IRS hasn't posted that year's index yet; anything else means the site wasn't reached.
+                if not (isinstance(ex, urllib.error.HTTPError) and ex.code == 404):
+                    UNREACHABLE.append(f"{BASE}/{year}/index_{year}.csv")
                 return []
     return p
 
 
 FOUND = {}
 ZIPS = {}
+UNREACHABLE = []  # index URLs that couldn't be downloaded and have no cached copy
 
 
 def find_all(eins):
@@ -133,6 +139,9 @@ def read(ein):
     ein = re.sub(r"\D", "", ein).zfill(9)
     hit = find(ein)
     if not hit:
+        if UNREACHABLE:
+            return {"ein": ein, "found": False, "unreachable": True,
+                    "note": "the IRS e-file index couldn't be downloaded (apps.irs.gov unreachable from here), so this return was not checked: use the skill's existing route"}
         return {"ein": ein, "found": False, "note": "no e-filed return in the IRS index for the last 3 years: use the skill's existing route"}
     (_, obj), row, year = hit
     # The index's batch letter is sometimes off by one (tested: listed 05A, file was in 05B), so try siblings too.
@@ -244,8 +253,14 @@ def read(ein):
 
 if __name__ == "__main__":
     find_all([re.sub(r"\D", "", e).zfill(9) for e in sys.argv[1:]])
+    unchecked = 0
     for e in sys.argv[1:]:
         try:
-            print(json.dumps(read(e)))
+            rec = read(e)
         except Exception as ex:
-            print(json.dumps({"ein": e, "found": False, "error": f"{type(ex).__name__}: {ex}"[:300]}))
+            rec = {"ein": e, "found": False, "error": f"{type(ex).__name__}: {ex}"[:300]}
+        unchecked += bool(rec.get("unreachable"))
+        print(json.dumps(rec))
+    if unchecked:
+        print(f"DATA SOURCE UNREACHABLE: {UNREACHABLE[0]} ({unchecked} of {len(sys.argv) - 1} returns not checked)", file=sys.stderr)
+        sys.exit(2)

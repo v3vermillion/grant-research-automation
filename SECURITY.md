@@ -9,7 +9,7 @@ Please report security problems privately, not in a public issue:
 
 You can expect a first reply within about a week. This is a volunteer project, so fixes take as long as they take, but a confirmed problem will be fixed in the next release and credited to you if you'd like.
 
-If the **Report a vulnerability** button isn't there, open an issue that says only "security report, please contact me", without details.
+If the **Report a vulnerability** button isn't there, open a [bug report](https://github.com/v3vermillion/grant-research-automation/issues/new/choose) that says only "security report, please contact me", without details.
 
 Only the latest release is supported.
 
@@ -26,9 +26,9 @@ Wrong or outdated grant information is a bug, not a security problem: please ope
 
 So you can judge it for yourself:
 
-- **It runs Python scripts** from `scripts/`. They read the run's working folder (`grants/`) and the tool results Claude saved during the run, and they write only to the working folder, its output folder and a cache of public data in `~/.grant_finder_cache`.
+- **It runs Python scripts** from `scripts/`. They read the run's working folder (`grants/`) and the tool results Claude saved during the run, and they write only to the working folder, its output folder and a cache of public data in `~/.grant_finder_cache`, apart from the package install described below.
 - **It makes web requests** to `apps.irs.gov`, `www.irs.gov`, `www2.census.gov` and `funders.opengrants.io`, and in Find mode to the websites of the charities it is checking. It sends no credentials with them.
-- **Two scripts install a Python package on first use** if it is missing: `irs_return.py` installs `zipfile-deflate64` and `find_next.py` installs `xlrd`, both from PyPI. Install them yourself beforehand (`scripts/requirements.txt`) if you'd rather the scripts didn't.
+- **Two scripts install a Python package on first use** if it is missing: `irs_return.py` installs `zipfile-deflate64` and `find_next.py` installs `xlrd`, both from PyPI, using pip's `--break-system-packages` flag, so on your own machine the package goes into your main Python environment. Install them yourself beforehand (`scripts/requirements.txt`) if you'd rather the scripts didn't.
 - **It holds no secrets.** The repository contains no keys or tokens, and the connectors sign in through Claude with your own accounts.
 
 Research agents read web pages written by other people. The skill tells them to take funder rules only from the funder's own words and never to contact anyone, and separate agents re-check their work at the source. That reduces the risk from a misleading page but can't remove it, which is one more reason to read the files before you send them.

@@ -1,6 +1,6 @@
 # Sample output
 
-These are the files a run delivers, built from the plugin's fictional example data. **Everything in them is made up**: the organization, the funders, the people, the dates and the links.
+These are the files a run delivers, built from the plugin's fictional example data. **Everything in them is made up**: the organization, the funders, the people and the dates. The links go to example addresses, apart from one to ProPublica's nonprofit search.
 
 | File | What it is |
 |---|---|
@@ -21,4 +21,4 @@ pip install -r requirements-dev.txt
 python tools/build_examples.py
 ```
 
-The tests check that these files still match what the scripts build.
+The tests rebuild them and compare the workbook cell by cell and the PDFs by page count.
