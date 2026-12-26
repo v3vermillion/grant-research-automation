@@ -40,6 +40,7 @@ The user's request line is all the setup a run needs, and it works for any U.S. 
 | no organization named, with "go", "find", "next" or "who's next" | Find mode (`references/finder.md`): picks the next organization most in need and posts it with the line that starts its run | off |
 | "find and run" | Find mode, then a full run for the pick | find only |
 | "christian" | Find mode considers only Christian or Christian-value missions | any mission |
+| "skip <name, ST>; <name>" | Find mode skips these organizations (already served or ruled out) | none |
 
 Then run from Step 1 to Step 7 without questions (Find mode follows `references/finder.md` instead, and stops only if a data source is unreachable or no candidate passes its checks). Only four things stop a run: Tavily is out of credits at the tool check (unless the request says "go anyway"), the identity is ambiguous, the info gate fails, or benefit confidence is under 70%. At a stop, say what's missing in under 5 lines and what would unblock it. A run the user left alone still finishes: background agents' completion notifications resume it.
 

@@ -16,7 +16,7 @@ Write `<WORK>/skip.txt`, one name per line (add ", ST" when known), from every s
 - memory files and Project docs that mention grant lists sent, picked or in progress (read any memory file whose
   description mentions this skill or grant lists; grep Project docs for "sent")
 - this Project's past chats: conversation_search "grant list sent" and "grant-research-automation", if available
-`references/done_orgs.csv` is the standing list (empty in a fresh install; add a line for each organization you serve); it is passed separately.
+`references/done_orgs.csv` is the standing list, passed separately. It is empty in a fresh install: people who keep their own copy of the plugin add a line for each organization they serve; everyone else names them with "skip" in the request.
 
 ## 2. Data screen (free, about 45 seconds; cached for 30 days after)
 ```
