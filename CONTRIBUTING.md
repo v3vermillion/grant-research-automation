@@ -57,7 +57,7 @@ Two rules run through the whole design, and changes should keep them:
    python tools/build_examples.py
    ```
 
-5. Add a line to [CHANGELOG.md](CHANGELOG.md) under a new version heading, and set the same version in `plugins/grant-research-automation/.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`. Bump the last number for fixes and wording, the middle number for new abilities.
+5. Add a line to [CHANGELOG.md](CHANGELOG.md) under a new version heading, and set the same version in `plugins/grant-research-automation/.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` and the badge at the top of the README. Bump the last number for fixes and wording, the middle number for new abilities.
 6. Open a pull request that says what changed and how you tested it.
 
 The pull request check runs the same tests and fails if `dist/` doesn't match the plugin folder.

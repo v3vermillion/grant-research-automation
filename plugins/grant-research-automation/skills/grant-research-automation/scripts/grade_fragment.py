@@ -45,11 +45,18 @@ for path in paths:
         results[frag] = {"pass": False, "problems": [f"not valid JSON: {e}"]}
         failed += 1
         continue
+    if not isinstance(d, dict):
+        results[frag] = {"pass": False, "problems": ["the file must hold one JSON object in the Block C shape"]}
+        failed += 1
+        continue
     foundation = frag.startswith("2-")
     for k in ["prospects", "rejected", "search_log"]:
         if k not in d:
             problems.append(f"missing key '{k}'")
     P = d.get("prospects", []) or []
+    if any(not isinstance(p, dict) for p in P):
+        problems.append("prospects must be objects in the Block C shape, not plain text")
+        P = [p for p in P if isinstance(p, dict)]
     log = [str(x) for x in d.get("search_log", []) or []]
     queries = {re.sub(r"\s+", " ", x.split("->")[0].strip().lower()) for x in log if x.strip()}
     saturated = any("SATURATED" in x for x in log)

@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 """Read a charity's own website (free, no tool credits): emails, faith language, direct services, closure notices.
 
-Usage: python3 -I check_site.py URL
+Usage: python3 -I check_site.py URL [--christian]
+  --christian  also flag a site with little or no faith language (only when the pick must have a Christian mission)
 Reads the home page plus up to 5 same-site pages whose links mention contact, about, mission, services,
 programs, donate or help. Prints JSON. Exit 3 if the home page can't be read from this workspace; the run
 then reads the same pages with WebFetch (free) and, only if that is refused, with Tavily extract.
 """
 import html as H, json, re, sys, urllib.parse, urllib.request, datetime
 
-url = sys.argv[1] if len(sys.argv) > 1 else sys.exit(__doc__)
+CHRISTIAN = "--christian" in sys.argv
+urls = [a for a in sys.argv[1:] if not a.startswith("--")]
+url = urls[0] if urls else sys.exit(__doc__)
 if not url.startswith("http"):
     url = "https://" + url
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36"}
@@ -107,7 +110,7 @@ out = dict(url=base, ok=True, pages_read=list(pages), emails=[e for e in ranked 
 flags = []
 if not out["emails"]:
     flags.append("no email on these pages: try the Facebook page intro, then the 990's contact line")
-if len(faith) < 3:
+if CHRISTIAN and len(faith) < 3:
     flags.append("little or no faith language: confirm the Christian mission before picking")
 if not service:
     flags.append("no direct-service words: check it serves people directly (not a regrantor, school or preaching ministry)")

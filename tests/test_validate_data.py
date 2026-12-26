@@ -81,3 +81,36 @@ def test_forbidden_name_is_blocked(example, write_json):
     result = validate(write_json, example, "--forbid", "Jordan Q. Sample")
     assert result.returncode == 1
     assert "forbidden string" in result.stdout
+
+
+def test_closing_date_needs_a_quote_too(example, write_json):
+    example["prospects"][0]["next"] = "Opens Mon, Feb 1, 2027; closes Tue, Mar 23, 2027 (one round a year)"
+    result = validate(write_json, example)
+    assert result.returncode == 1 and "Mar 23, 2027" in result.stdout
+
+
+def test_a_hedge_about_something_else_does_not_excuse_a_firm_date(example, write_json):
+    example["prospects"][1].update(next="Fri, Apr 23, 2027; decisions usually take six weeks", next_quote="")
+    result = validate(write_json, example)
+    assert result.returncode == 1 and "has no next_quote" in result.stdout
+
+
+def test_hedged_and_past_dates_need_no_quote(example, write_json):
+    for text in ("2027 dates not published (2026: Apr 1 – Aug 1)", "Not published; last was Mar 5, 2026", "Rolling (any time)",
+                 "Usually opens Mar 1", "Mon, Mar 1, 2027 (expected)", "Mon, Mar 1, 2027 (from older guidelines)"):
+        example["prospects"][1].update(next=text, next_quote="")
+        result = validate(write_json, example)
+        assert result.returncode == 0, f"{text}: {result.stdout}"
+
+
+def test_a_quote_may_give_the_date_in_numbers(example, write_json):
+    example["prospects"][1].update(next="Fri, Apr 16, 2027", next_quote='"Due 4/16/2027." (https://www.example.org/riverbend)')
+    assert validate(write_json, example).returncode == 0
+
+
+def test_rows_with_missing_cells_are_named(example, write_json):
+    del example["calendar"][0]["who"]
+    example["partners"][0] = example["partners"][0][:2]
+    result = validate(write_json, example)
+    assert result.returncode == 1
+    assert "calendar row 1" in result.stdout and "partners row 1" in result.stdout

@@ -19,8 +19,9 @@ What it does
 Tested Dec 26, 2026 on a real Ohio food pantry with a hand-verified list (13 nearby pantries): found 4 of the 12 delivered prospects,
 including the top two, plus Enterprise Holdings Foundation (applications any time; funded 3 nearby pantries), which the
 delivered list did not have. Four other local family foundations it surfaced were closed per their 2025 returns.
+Exit 2 with "DATA SOURCE UNREACHABLE" if a site can't be reached, so an outage is never reported as "no funders found".
 """
-import collections, csv, json, os, re, subprocess, sys, time, urllib.request
+import collections, csv, http.client, json, os, re, subprocess, sys, time, urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -42,11 +43,20 @@ REV = float(opt("--revenue", 0) or 0)
 KW = [k.strip().lower() for k in (opt("--keywords", "") or "").split(",") if k.strip()]
 
 
+def unreachable(url, why):
+    print(f"DATA SOURCE UNREACHABLE: {url} ({why}). Skip the peer-funder leads and say so in status.md.", file=sys.stderr)
+    sys.exit(2)
+
+
 def fetch(url, name, max_age_days=30):
     p = os.path.join(CACHE, name)
     if not os.path.exists(p) or time.time() - os.path.getmtime(p) > max_age_days * 86400:
-        with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=300) as r:
-            tmp = f"{p}.{os.getpid()}.tmp"; open(tmp, "wb").write(r.read()); os.replace(tmp, p)
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=300) as r:
+                tmp = f"{p}.{os.getpid()}.tmp"; open(tmp, "wb").write(r.read()); os.replace(tmp, p)
+        except (OSError, http.client.HTTPException) as ex:
+            if not os.path.exists(p):  # an older cached copy is good enough
+                unreachable(url, ex)
     return p
 
 
@@ -112,12 +122,25 @@ if not peers:
     sys.exit("no peers found: widen --ntee")
 
 # 2. Funders of the peers (free grants index; a 404 means no foundation grants on record)
+INDEX = "https://funders.opengrants.io"
+
+
 def grants_of(ein):
-    try:
-        html = urllib.request.urlopen(urllib.request.Request(f"https://funders.opengrants.io/recipients/{ein}", headers=UA),
-                                      timeout=30).read().decode("utf-8", "ignore")
-    except Exception:
-        return []
+    """Every grant on record for this peer; [] when it has none (a 404); None when the page couldn't be read."""
+    html = None
+    for attempt in range(2):
+        try:
+            html = urllib.request.urlopen(urllib.request.Request(f"{INDEX}/recipients/{ein}", headers=UA),
+                                          timeout=30).read().decode("utf-8", "ignore")
+            break
+        except urllib.error.HTTPError as ex:
+            if ex.code == 404:
+                return []
+        except (OSError, http.client.HTTPException):
+            pass
+        time.sleep(2)
+    if html is None:
+        return None
     out = []
     for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S):
         try:
@@ -146,6 +169,10 @@ def grants_of(ein):
 
 with ThreadPoolExecutor(5) as ex:
     res = list(ex.map(lambda p: grants_of(p[2]), peers))
+unread = [p[3] for p, gs in zip(peers, res) if gs is None]
+if len(unread) == len(peers):
+    unreachable(INDEX, f"none of {len(peers)} peer pages could be read")
+res = [gs or [] for gs in res]
 
 # 3. Aggregate and drop pass-through money
 PASS = re.compile(r"gift fund|giving fund|donor advised|donor-advised|philanthropic trust|schwab charitable|fidelity|vanguard charitable|"
@@ -192,7 +219,7 @@ if eins:
 final = []
 for a in keep:
     d = irs.get(a["ein"].zfill(9) if a["ein"] else "", {})
-    a["irs"] = {k: d.get(k) for k in ("found", "form", "tax_period", "city_state", "website", "preselected_only",
+    a["irs"] = {k: d.get(k) for k in ("found", "unreachable", "form", "tax_period", "city_state", "website", "preselected_only",
                                       "application", "verdict", "grants_count", "grants_paid_total") if k in d}
     st = (d.get("city_state") or "").split(", ")[-1] if d.get("found") else ""
     if d.get("form") in ("990", "990EZ") and FED.search(a["name"]) and st and st != state:
@@ -206,6 +233,8 @@ for a in keep:
     final.append(a)
 
 def verdict_text(i):
+    if i.get("unreachable"):
+        return "IRS site unreachable: return not checked"
     if not i.get("found"):
         return "return not in IRS e-file data yet: check its website or Granted"
     if i.get("form") in ("990", "990EZ"):
@@ -224,12 +253,16 @@ json.dump({"organization_ein": EIN, "state": state, "county_fips": my_county, "n
 with open(os.path.join(out_dir, "peers.md"), "w") as fh:
     fh.write(f"# Funders of similar groups nearby ({len(peers)} peers, NTEE {', '.join(NTEE)}, {state})\n\n")
     fh.write("Leads only: each one still needs the usual checks. Peers: " + "; ".join(f"{p[3]} ({p[4]})" for p in peers) + "\n\n")
+    if unread:
+        fh.write(f"**Incomplete:** the grants page of {len(unread)} peers couldn't be read ({'; '.join(unread)}).\n\n")
     fh.write("| Funder | EIN | Peers funded | 5-yr total to peers | Last | Newest IRS return |\n|---|---|---|---|---|---|\n")
     for a in final:
         i = a["irs"]
         fh.write(f"| {a['name']} | {a['ein']} | {len(a['peers'])} | ${a['total']:,.0f} | {a['last']} | "
                  f"{(i.get('form') or '?')} {str(i.get('tax_period') or '')[:4]}: {verdict_text(i)} {a.get('note','')} |\n")
     fh.write("\n## Dropped\n" + "\n".join(f"- {a['name']} ({len(a['peers'])} peers): {why}" for a, why in dropped) + "\n")
+if unread:
+    print(f"WARNING: the grants page of {len(unread)} of {len(peers)} peers couldn't be read; the leads below are incomplete")
 print(f"{len(peers)} peers ({sum(1 for p in peers if p[0] <= 1)} local); {len(final)} funder leads kept, {len(dropped)} dropped -> {out_dir}/peers.md")
 for a in final[:15]:
     print(f"  {len(a['peers'])} peers | ${a['total']:>9,.0f} | {a['last']} | {a['name']} | {verdict_text(a['irs'])[:70]}")

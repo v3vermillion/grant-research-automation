@@ -13,10 +13,12 @@ the application section (who to write to, form and contents, deadlines, restrict
 the grants list (recipient, city, state, amount, purpose). For a 990 or 990-EZ it reports the basics only.
 Not covered: paper filers (rare for recent years) and returns the IRS hasn't published yet (it posts monthly, months late);
 those come back as found=false, and the skill falls back to its existing route.
-Exit 2 if an IRS index couldn't be downloaded and a return wasn't found: those records carry "unreachable": true, and
-stderr names the URL, so "the IRS site can't be reached from here" is never mistaken for "no return posted yet".
+Only Forms 990, 990-EZ and 990-PF are read. The index also lists Form 990-T (tax on business income), which has no
+"preselected only" box and no grants list; about 1 in 90 foundations files one beside its 990-PF, and it must be skipped.
+Exit 2 if an IRS index or return couldn't be downloaded: those records carry "unreachable": true, and stderr names the
+URL, so "the IRS site can't be reached from here" is never mistaken for "no return posted yet".
 """
-import csv, io, json, os, re, struct, sys, time, urllib.error, urllib.request, zipfile, zlib
+import csv, http.client, io, json, os, re, struct, sys, time, urllib.error, urllib.request, zipfile, zlib
 import xml.etree.ElementTree as ET
 try:  # some IRS batches use Deflate64, which plain zipfile can't open
     import zipfile_deflate64 as zipfile  # noqa: F811  (drop-in, patches zipfile)
@@ -34,18 +36,42 @@ os.makedirs(CACHE, exist_ok=True)
 UA = {"User-Agent": "Mozilla/5.0 (grant research; public IRS data)"}
 
 
+NETWORK = (OSError, http.client.HTTPException)  # URLError and timeouts are OSErrors
+FORMS = {"990", "990EZ", "990PF"}
+
+
 def get(url, rng=None, timeout=120):
     h = dict(UA)
     if rng:
         h["Range"] = f"bytes={rng[0]}-{rng[1]}"
-    with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=timeout) as r:
+    return with_retry(lambda: _read(urllib.request.Request(url, headers=h), timeout))
+
+
+def _read(req, timeout):
+    with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.read()
 
 
 def size(url):
-    req = urllib.request.Request(url, headers=UA, method="HEAD")
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return int(r.headers["Content-Length"])
+    def head():
+        with urllib.request.urlopen(urllib.request.Request(url, headers=UA, method="HEAD"), timeout=60) as r:
+            return int(r.headers["Content-Length"])
+    return with_retry(head)
+
+
+def is_404(ex):
+    return isinstance(ex, urllib.error.HTTPError) and ex.code == 404
+
+
+def with_retry(job):
+    """Run a download, once more after a short wait if the connection failed. A 404 is an answer, so it isn't retried."""
+    try:
+        return job()
+    except NETWORK as ex:
+        if is_404(ex):
+            raise
+        time.sleep(2)
+        return job()
 
 
 def index(year):
@@ -59,7 +85,7 @@ def index(year):
         except Exception as ex:
             if not os.path.exists(p):
                 # A 404 only means the IRS hasn't posted that year's index yet; anything else means the site wasn't reached.
-                if not (isinstance(ex, urllib.error.HTTPError) and ex.code == 404):
+                if not is_404(ex):
                     UNREACHABLE.append(f"{BASE}/{year}/index_{year}.csv")
                 return []
     return p
@@ -67,7 +93,7 @@ def index(year):
 
 FOUND = {}
 ZIPS = {}
-UNREACHABLE = []  # index URLs that couldn't be downloaded and have no cached copy
+UNREACHABLE = []  # URLs that couldn't be downloaded (an index with no cached copy, or a batch zip)
 
 
 def find_all(eins):
@@ -84,7 +110,7 @@ def find_all(eins):
         with open(p, newline="", encoding="utf-8", errors="ignore") as fh:
             for row in csv.DictReader(fh):
                 e = row["EIN"].zfill(9)
-                if e in todo and row.get("XML_BATCH_ID"):
+                if e in todo and row.get("XML_BATCH_ID") and row["RETURN_TYPE"] in FORMS:
                     key = (row["TAX_PERIOD"], row["OBJECT_ID"])
                     old = FOUND.get(("tmp", e))
                     if not old or key > old[0]:
@@ -150,19 +176,32 @@ def read(ein):
     tries = [listed]
     if m:
         tries += [f"{m.group(1)}{m.group(2)}{c}" for c in "ABCDEF" if c != m.group(3)]
-    zf = name = None
+    zf = name = failed = None
     for batch in tries:
         try:
             key = f"{BASE}/{year}/{batch}.zip"
+            down = [u for u in UNREACHABLE if u.endswith(".zip")]
+            if key in down or (len(set(down)) >= 3 and key not in ZIPS):  # the site is down: don't wait on every return
+                failed = key
+                break
             if key not in ZIPS:  # one central-directory read per batch, shared by every EIN in this run
                 ZIPS[key] = zipfile.ZipFile(io.BufferedReader(RangeFile(key), buffer_size=1 << 16))
             z = ZIPS[key]
+        except NETWORK as ex:
+            if is_404(ex):  # that sibling batch doesn't exist
+                continue
+            failed = key
+            break
         except Exception:
             continue
         name = next((n for n in z.namelist() if n.endswith(f"{obj}_public.xml")), None)
         if name:
             zf, row = z, dict(row, XML_BATCH_ID=batch)
             break
+    if failed:
+        UNREACHABLE.append(failed)
+        return {"ein": ein, "found": False, "unreachable": True,
+                "note": f"the IRS has this return, but {failed} couldn't be downloaded, so it was not checked: use the skill's existing route"}
     if not name:
         return {"ein": ein, "found": False, "note": f"object {obj} not found in {listed}.zip or its sibling batches"}
     root = strip_ns(ET.fromstring(zf.read(name)))
@@ -172,6 +211,8 @@ def read(ein):
            "propublica": f"https://projects.propublica.org/nonprofits/organizations/{ein}"}
     filer_ein = txt(root, ".//Filer/EIN")
     out["ein_matches"] = filer_ein == ein
+    if any(u.endswith(".csv") for u in UNREACHABLE):
+        out["note"] = "an IRS index couldn't be downloaded in this run, so a newer return may exist"
     out["website"] = txt(root, ".//WebsiteAddressTxt")
     out["city_state"] = f"{txt(root, './/Filer/USAddress/CityNm')}, {txt(root, './/Filer/USAddress/StateAbbreviationCd')}"
     def amt(path):
@@ -257,8 +298,11 @@ if __name__ == "__main__":
     for e in sys.argv[1:]:
         try:
             rec = read(e)
+        except NETWORK as ex:
+            UNREACHABLE.append(BASE)
+            rec = {"ein": re.sub(r"\D", "", e).zfill(9), "found": False, "unreachable": True, "error": f"{type(ex).__name__}: {ex}"[:300]}
         except Exception as ex:
-            rec = {"ein": e, "found": False, "error": f"{type(ex).__name__}: {ex}"[:300]}
+            rec = {"ein": re.sub(r"\D", "", e).zfill(9), "found": False, "error": f"{type(ex).__name__}: {ex}"[:300]}
         unchecked += bool(rec.get("unreachable"))
         print(json.dumps(rec))
     if unchecked:

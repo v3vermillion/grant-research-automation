@@ -3,8 +3,8 @@
 
 Usage: python3 validate_data.py data.json [--forbid "Full Name" --forbid "other@email.com"]
 Blocking problems: missing fields, prospects without an official link or "Verified" label (the "sure" field),
-a top-5 prospect that rests only on grant databases, a firm date without the funder's own quote of it,
-calendar entries with an unknown date type, placeholder text left in prospects, a prospect that requires an
+a top-5 prospect that rests only on grant databases, any firm date (opening and closing alike) without the funder's own
+quote of it, calendar entries with an unknown date type, rows with missing cells, placeholder text left in prospects, a prospect that requires an
 audit when org.has_audit is false, and any
 --forbid string (for example the sender's real name when the gift is anonymous).
 """
@@ -20,6 +20,34 @@ errors, warnings = [], []
 FIRM_DATE = re.compile(r"\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s+(20\d\d))?", re.I)
 SOFT = re.compile(r"not published|not posted|expected|usually|typically|last was|last round|about|around|approximately|"
                   r"rolling|any ?time|estimated|likely|unconfirmed|older|no deadline|tbd", re.I)
+
+MONTH_NO = {m: i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
+
+
+def firm_dates(text):
+    """The dates in a "next" cell that are stated as fact, so each one must be in the funder's quote.
+
+    A date is not firm when its own clause hedges it ("usually opens Mar 1", "Mon, Mar 1, 2027 (expected)") or is about an
+    earlier year ("(2026 round: Apr 1 – May 15)"). A hedge in another clause excuses only dates that give no year, so
+    "closes Mon, Mar 1, 2027; decisions usually take six weeks" still needs a quote for March 1.
+    """
+    plan = int(D.get("plan_year", 0) or 0)
+    firm = []
+    for m in FIRM_DATE.finditer(text):
+        start = max(text.rfind(c, 0, m.start()) for c in ";()") + 1
+        ends = [i for i in (text.find(c, m.end()) for c in ";()") if i >= 0]
+        clause = text[start:min(ends)] if ends else text[start:]
+        hedge = re.match(r"\s*\(([^)]*)\)", text[min(ends):]) if ends else None
+        if hedge and not FIRM_DATE.search(hedge.group(1)) and re.match(r"\s*(expected|estimated|unconfirmed|likely|approx|based on|not confirmed|tbd|older|from (?:an? |its |the )?(?:older|last year))", hedge.group(1), re.I):
+            continue
+        clause_years = [int(y) for y in re.findall(r"\b(20\d\d)\b", clause)]
+        if SOFT.search(clause) or (clause_years and plan and max(clause_years) < plan - 1):
+            continue
+        if not m.group(3) and (SOFT.search(text) or (clause_years and plan and max(clause_years) < plan)):
+            continue
+        firm.append(m)
+    return firm
+
 
 for key in ["org", "plan_year", "prepared", "what_this_is", "prospects", "calendar", "checklist"]:
     if key not in D or D[key] in (None, "", []):
@@ -47,16 +75,16 @@ for i, p in enumerate(P, 1):
             errors.append(f"top-5 prospect {i} ({p.get('name', '?')}): 'Verified' (sure) is '{sure[:60]}'. The top 5 must be "
                           "confirmed on the funder's own site or on its IRS return read in this run; move it below the "
                           "confirmed prospects")
-    # Firm dates need the funder's own words, read live (WebFetch), containing that date
+    # Every firm date needs the funder's own words, read live (WebFetch), containing that date
     nxt = str(p.get("next", ""))
-    m = FIRM_DATE.search(nxt)
-    if m and not SOFT.search(nxt):
-        mon, day, yr = m.group(1)[:3].lower(), m.group(2), m.group(3)
-        q = str(p.get("next_quote", "")).strip()
-        ql = q.lower()
-        years = set(re.findall(r"\b(20\d\d)\b", q))
-        has_mon = re.search(r"\b" + mon, ql) is not None
-        has_day = re.search(r"(?<!\d)" + day + r"(st|nd|rd|th)?\b", ql) is not None
+    q = str(p.get("next_quote", "")).strip()
+    ql = q.lower()
+    years = set(re.findall(r"\b(20\d\d)\b", q))
+    for m in firm_dates(nxt):
+        mon, day, yr = m.group(1)[:3].lower(), str(int(m.group(2))), m.group(3)
+        numeric = re.search(rf"(?<!\d)0?{MONTH_NO[mon]}/0?{day}(?!\d)", ql) is not None
+        has_mon = numeric or re.search(r"\b" + mon, ql) is not None
+        has_day = numeric or re.search(r"(?<!\d)0?" + day + r"(st|nd|rd|th)?\b", ql) is not None
         if not q:
             errors.append(f"prospect {i} ({p.get('name', '?')}): firm date '{m.group(0)}' has no next_quote. Quote the funder's "
                           "own words with that date (read live with WebFetch), or relabel it 'Expected' / 'Not published; last was ...'")
@@ -93,8 +121,23 @@ elif has_audit is False:
                               "(for example 'or the most recent financial statement'), quote that alternative instead")
                 break
 
+# ---- every row must have the cells the builders print, so a gap is named here instead of crashing a builder later
+for section, cells in {"partners": "who, what to ask, why, contact", "extras": "program, what, when, how",
+                       "watch": "funder, why not now, when to look again", "checklist": "item, who asks, where to get it"}.items():
+    for n, row in enumerate(D.get(section) or [], 1):
+        want = len(cells.split(", "))
+        if not isinstance(row, list) or len(row) != want:
+            errors.append(f"{section} row {n}: needs {want} cells ({cells})")
+for n, blk in enumerate(D.get("kit_texts") or [], 1):
+    for k in ("heading", "text"):
+        if not str(blk.get(k) or "").strip():
+            errors.append(f"kit text {n}: empty '{k}'")
+
 types = {"Published", "Expected", "Suggested", "Rolling"}
-for e in D.get("calendar", []):
+for n, e in enumerate(D.get("calendar", []), 1):
+    for k in ("when", "who", "what"):
+        if not str(e.get(k) or "").strip():
+            errors.append(f"calendar row {n} ({e.get('when') or e.get('who') or '?'}): empty '{k}'")
     if e.get("type") not in types:
         errors.append(f"calendar '{e.get('when')}' has date type '{e.get('type')}' (use {sorted(types)})")
 if not any(e.get("near_term") for e in D.get("calendar", [])):
@@ -155,6 +198,11 @@ text = json.dumps(D, ensure_ascii=False)
 for f in forbid:
     if f and f.lower() in text.lower():
         errors.append(f"forbidden string found in data: {f!r}")
+
+for row in D.get("partners", []):
+    if len(row) < 3 or not str(row[2]).strip():
+        warnings.append(f"partner '{row[0] if row else '?'}' has no \"why\"; name its tie to the organization, or start with "
+                        "\"No tie found yet\" (see Partners in compile-and-score.md)")
 
 for w in warnings:
     print("WARNING:", w)

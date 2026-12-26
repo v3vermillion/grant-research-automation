@@ -151,3 +151,79 @@ def test_gate_stays_closed_until_every_step_left_its_output(tmp_path, write_json
     write_json("grades.json", {"3-1": {"pass": False}})  # a failed fragment with no rerun recorded
     result = run_script("gate.py", tmp_path)
     assert result.returncode == 1 and "no rerun recorded" in result.stdout
+
+
+def city_page(*names):
+    rows = [f"| [{n}](https://www.example.org/a) | $250,000 | Example City |" for n in names]
+    return {"results": [{"url": "https://www.instrumentl.com/foundations/st/example-city/human-services",
+                         "title": "Foundations in Example City, ST",
+                         "raw_content": "\n".join(["# Foundations in Example City, ST", *rows])}]}
+
+
+def test_sweep_list_reads_a_saved_result_with_text_after_the_json(tmp_path):
+    saved = tmp_path / "saved.txt"
+    saved.write_text(json.dumps(city_page("Smith Family Foundation")) + "\nExtracted 1 page {ok}.", encoding="utf-8")
+    result = run_script("sweep_list.py", tmp_path / "sweep", saved)
+    assert result.returncode == 0, result.stderr
+    assert "Smith Family Foundation" in (tmp_path / "sweep" / "funders.tsv").read_text()
+
+
+def test_sweep_list_names_a_bad_file_and_reads_the_rest(tmp_path, write_json):
+    broken = tmp_path / "broken.txt"
+    broken.write_text('{"results": [{"url": "cut o', encoding="utf-8")
+    good = write_json("good.json", city_page("Smith Family Foundation"))
+    result = run_script("sweep_list.py", tmp_path / "sweep", broken, good)
+    assert result.returncode == 0, result.stderr
+    assert "WARNING" in result.stdout and "broken.txt" in result.stdout
+    assert "Smith Family Foundation" in (tmp_path / "sweep" / "funders.tsv").read_text()
+
+
+def test_sweep_list_fails_when_nothing_was_read(tmp_path):
+    empty = tmp_path / "empty.txt"
+    empty.write_text("", encoding="utf-8")
+    assert run_script("sweep_list.py", tmp_path / "sweep", empty).returncode == 1
+
+
+def test_apify_budget_stops_an_agent_at_its_limit(tmp_path):
+    assert run_script("apify_budget.py", tmp_path, "3-1", "8").stdout.startswith("OK")
+    refused = run_script("apify_budget.py", tmp_path, "3-1", "1")
+    assert refused.returncode == 1 and refused.stdout.startswith("STOP")
+    assert run_script("apify_budget.py", tmp_path, "3-2", "1").returncode == 0
+
+
+def test_apify_budget_stops_everyone_at_the_run_limit(tmp_path):
+    granted = sum(8 for i in range(20) if run_script("apify_budget.py", tmp_path, f"agent-{i}", "8").returncode == 0)
+    assert granted <= 130
+
+
+def test_apify_budget_closes_on_real_spending(tmp_path):
+    run_script("apify_budget.py", tmp_path, "--usage", "1.00")  # other chats on the account had already spent this
+    assert "Open" in run_script("apify_budget.py", tmp_path, "--usage", "1.30").stdout
+    assert "CLOSED" in run_script("apify_budget.py", tmp_path, "--usage", "1.46").stdout
+    assert run_script("apify_budget.py", tmp_path, "V1", "1").returncode == 1
+
+
+def test_merge_keeps_same_name_funders_with_different_eins_apart(tmp_path, write_json):
+    write_json("research/3-1.json", fragment(prospects=[prospect("Example Family Foundation", ein="11-1111111")]))
+    write_json("research/3-4.json", fragment(prospects=[prospect("Example Charitable Trust", ein="22-2222222")]))
+    assert run_script("merge_research.py", tmp_path).returncode == 0
+    merged = json.loads((tmp_path / "merged.json").read_text())
+    assert len(merged["candidates"]) == 2
+    assert any(c.get("field") == "ein" for c in merged["conflicts"])
+
+
+def test_merge_still_joins_one_funder_found_twice(tmp_path, write_json):
+    write_json("research/3-1.json", fragment(prospects=[prospect("Example Family Foundation", ein="11-1111111")]))
+    write_json("research/3-4.json", fragment(prospects=[prospect("The Example Family Foundation, Inc.")]))
+    assert run_script("merge_research.py", tmp_path).returncode == 0
+    merged = json.loads((tmp_path / "merged.json").read_text())
+    assert [c["found_in"] for c in merged["candidates"]] == [["3-1", "3-4"]]
+    assert merged["conflicts"] == []
+
+
+def test_merge_survives_plain_text_and_null_lists(tmp_path, write_json):
+    write_json("research/3-1.json", {"prospects": None, "partners": ["Example Rotary Club"], "rejected": ["Example Fund: too far"]})
+    result = run_script("merge_research.py", tmp_path)
+    assert result.returncode == 0, result.stderr
+    assert "WARNING" in result.stdout
+    assert json.loads((tmp_path / "merged.json").read_text())["partners"][0]["who"] == "Example Rotary Club"

@@ -132,6 +132,10 @@ with open(rel, encoding="utf-8-sig") as f:
 saipe = None
 for y in range(NOW.year - 1, NOW.year - 6, -1):
     url = f"https://www2.census.gov/programs-surveys/saipe/datasets/{y}/{y}-state-and-county/est{str(y)[2:]}all.xls"
+    cached = os.path.join(CACHE, f"saipe{y}.xls")
+    if os.path.exists(cached) and time.time() - os.path.getmtime(cached) < 30 * 86400:
+        saipe, saipe_year = cached, y
+        break
     try:
         req = urllib.request.Request(url, headers=UA, method="HEAD")
         urllib.request.urlopen(req, timeout=30)

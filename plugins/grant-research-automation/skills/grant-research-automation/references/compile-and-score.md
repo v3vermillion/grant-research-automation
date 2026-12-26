@@ -5,9 +5,10 @@ Work from the JSON files in `<WORK>/research/`. Write the result to `<WORK>/shor
 ## 1. Merge
 - Fragments that failed grading must have had their one rerun first (`grade_fragment.py`, rerun brief, `.rerun-done`).
 - Run `scripts/merge_research.py <WORK>`. It groups funders across fragments and lists conflicts first: a funder kept by one fragment but rejected by another, and funders with differing dates or amounts. It writes `candidates.md` (read this) and `merged.json` (open it only for details).
+- It keeps two funders with near-identical names apart when their EINs differ, and lists them as a conflict: check that neither EIN is a typo.
 - It keeps a funder's programs apart, lists peer grants from every fragment (rejected notes included) and flags candidates that already fund the organization.
 - It also adds funder-sweep survivors, found in "sweep" with a score and reasons, marked Unverified, and funders of similar groups nearby, found in "peers" with the peer grants as evidence. Treat both as leads: confirm each on the funder's own page or its IRS return before it can be a prospect.
-- Then run `python3 -I <SKILL_DIR>/scripts/irs_check.py <WORK> --state <ST> --keywords "<cause keywords>"`. It reads the newest IRS return of every candidate that has an EIN, free, from the IRS's own e-file data, and writes `irs.md`: the "preselected only" box, a verdict, how to apply and the giving fit from the foundation's own grants list. Apply section 2a before bucketing. Funders marked "not in IRS e-file data yet" go to V2 for the older route.
+- Then run `python3 -I <SKILL_DIR>/scripts/irs_check.py <WORK> --state <ST> --keywords "<cause keywords>"`. It reads the newest IRS return of every candidate that has an EIN, free, from the IRS's own e-file data, and writes `irs.md`: the "preselected only" box, a verdict, how to apply and the giving fit from the foundation's own grants list. Apply section 2a before bucketing. Funders marked "not in IRS e-file data yet" go to V2 for the older route. It also lists candidates with no EIN, which were not checked: find the EIN and run `irs_return.py` on it.
 - Combine duplicates, keeping the most specific, best-sourced version of each field.
 - Apply every `fact_corrections` entry to the fact sheet (Block A), and record the change.
 - Resolve every listed conflict in section 4 before scoring.
@@ -16,10 +17,16 @@ Work from the JSON files in `<WORK>/research/`. Write the result to `<WORK>/shor
 | Bucket | Goes here when |
 |---|---|
 | **Prospects** | Open to this organization now or within the plan year, with a cash grant it can realistically win |
-| **Partners to ask** | Already funds or donates to the organization, or the money flows through an existing relationship (food bank, network, county pass-through), or it's invitation-only but the organization has a contact there |
+| **Partners to ask** | Already funds or donates to the organization, or the money flows through an existing relationship (food bank, network, county pass-through), or it's invitation-only but the organization has a contact there. Also a local group worth an introduction, such as a bank that can nominate the organization or someone who can write a support letter |
 | **Small extras** | Under about $1,000, in-kind help, gift cards, or a third party (church, club, member) must apply |
 | **Watch list** (the workbook's More Leads) | Fits but isn't open, needs an audit the organization lacks (unless the funder's own words name an alternative), needs a registration or sponsor it lacks, needs youth participation, or might accept requests but that's unknown. Also: no grant round in the last two years, or most of its recent grants go outside the organization's county and neighboring counties. Judge geography by where the grants go, not the funder's address: a foundation with a local office can still send most of its grants two counties away |
 | **Rejected** | Wrong geography, wrong mission, excludes this kind of organization, preselected only, or national programs for large food banks only |
+
+**Partners: say whether there is a tie.** The files' headings don't claim that a partner knows the organization, because some don't. So the "why" cell of every partner row must tell the reader, in its first words:
+- a tie that `factsheet.md` or `facebook.md` shows, for example "Gave $5,000 in 2024" or "Hosts its monthly community dinner"; or
+- "No tie found yet", then why it's worth asking, for example "No tie found yet. Its local branch nominated another charity in town for a $10,000 match in 2026".
+
+Never write that a group knows, funds or supports the organization without that evidence. (In a December 2026 run, the old heading would have told a ministry that a bank and a hospital "already know" it, and nothing showed that.)
 
 **Ask-first emails.**
 - A funder that needs something the organization lacks (an audit, a registration, a sponsor) goes on the watch list, never among the prospects, even when a waiver seems likely. `validate_data.py` blocks a prospect whose text says the funder requires an audit when `org.has_audit` is false. When the fit is strong, make the watch entry actionable: its "when to look again" cell says to email now and what to ask (for example, whether a Form 990 and an unaudited financial statement will do), the Application Kit gets that email as a draft, and the calendar gets a Suggested line for it.

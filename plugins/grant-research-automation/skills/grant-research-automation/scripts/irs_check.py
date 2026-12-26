@@ -30,12 +30,13 @@ merged = json.load(open(os.path.join(work, "merged.json"), encoding="utf-8"))
 groups = merged.get("groups") or merged.get("candidates") or merged
 if isinstance(groups, dict):
     groups = list(groups.values())
-by_ein = {}
+by_ein, no_ein = {}, []
 for g in groups:
-    for v in g.get("versions", []):
-        e = re.sub(r"\D", "", str(v.get("ein") or ""))
-        if len(e) == 9 or len(e) == 8:
-            by_ein.setdefault(e.zfill(9), g.get("funder") or v.get("funder"))
+    eins = [e for e in (re.sub(r"\D", "", str(v.get("ein") or "")) for v in g.get("versions", [])) if len(e) in (8, 9)]
+    for e in eins:
+        by_ein.setdefault(e.zfill(9), g.get("funder") or "?")
+    if not eins:
+        no_ein.append(g.get("funder") or "?")
 if not by_ein:
     sys.exit("no EINs on any candidate: nothing to read")
 
@@ -60,11 +61,19 @@ def short(v):
     return v.split(":")[0].replace("accepts requests per its return", "open").replace("box unticked, no application details", "letter")
 
 
+def cell(text):
+    """Text from a return, safe inside a one-line Markdown table cell."""
+    return re.sub(r"\s+", " ", str(text)).replace("|", "/")
+
+
 rows = []
 for e, name in by_ein.items():
     d = recs.get(e, {})
     if d.get("unreachable"):
         rows.append(f"| {name} | {e} | IRS site unreachable: not checked | | use the existing route (Firecrawl, TinyFish, then Granted's copy) | | |")
+        continue
+    if d.get("error"):
+        rows.append(f"| {name} | {e} | could not be read ({cell(d['error'])[:80]}) | | use the existing route (Firecrawl, TinyFish, then Granted's copy) | | |")
         continue
     if not d.get("found"):
         rows.append(f"| {name} | {e} | not in IRS e-file data yet | | use the existing route (Firecrawl, TinyFish, then Granted's copy) | | |")
@@ -82,10 +91,11 @@ for e, name in by_ein.items():
         ins = [g for g in gs if state and g.get("state") == state]
         cm = [g for g in gs if CAUSE and CAUSE.search(f"{g.get('to','')} {g.get('purpose','')}")]
         amts = [g["amount"] for g in gs if g.get("amount")]
-        fit = (f"{len(gs)} grants, median ${statistics.median(amts):,.0f}; {len(ins)} in {state or 'state'}; {len(cm)} match the cause"
+        mid = f"median ${statistics.median(amts):,.0f}" if amts else "no amounts given"
+        fit = (f"{len(gs)} grants, {mid}; {len(ins)} in {state or 'state'}; {len(cm)} match the cause"
                + (": " + ", ".join(f"{g['to']} ${g['amount']:,}" for g in cm[:3]) if cm else ""))
     box = {True: "ticked", False: "not ticked"}.get(d.get("preselected_only"), "n/a (990)")
-    rows.append(f"| {name} | {e} | {d['form']} {d['tax_period'][:4]} | {box} | {short(d.get('verdict'))} | {how[:300]} | {fit} |")
+    rows.append(f"| {name} | {e} | {d['form']} {d['tax_period'][:4]} | {box} | {short(d.get('verdict'))} | {cell(how)[:300]} | {cell(fit)} |")
 
 with open(os.path.join(work, "irs.md"), "w") as fh:
     fh.write("# Newest IRS returns for every candidate with an EIN (official IRS e-file data, read free)\n\n")
@@ -93,6 +103,9 @@ with open(os.path.join(work, "irs.md"), "w") as fh:
              "application section. Apply the verdicts per references/compile-and-score.md.\n\n")
     fh.write("| Funder | EIN | Return | Preselected box | Verdict | How to apply (from the return) | Giving fit (its grants list) |\n|---|---|---|---|---|---|---|\n")
     fh.write("\n".join(rows) + "\n")
+    if no_ein:
+        fh.write("\n## Not checked: no EIN on the candidate\nFind the EIN (Candid search_organizations is free) and run irs_return.py on it, "
+                 "or confirm on the funder's own site.\n" + "\n".join(f"- {cell(x)}" for x in no_ein) + "\n")
 found = sum(1 for d in recs.values() if d.get("found"))
 closed = sum(1 for d in recs.values() if (d.get("verdict") or "").startswith("closed"))
-print(f"{len(by_ein)} EINs: {found} returns read, {closed} closed (preselected only, no application) -> {work}/irs.md")
+print(f"{len(by_ein)} EINs: {found} returns read, {len(no_ein)} candidates without an EIN not checked, {closed} closed (preselected only, no application) -> {work}/irs.md")

@@ -59,4 +59,4 @@ body:
     attributes:
       label: Plugin version
       description: Shown on the plugin's page in Claude, or in plugin.json.
-      placeholder: "1.1.1"
+      placeholder: "for example 1.1.2"

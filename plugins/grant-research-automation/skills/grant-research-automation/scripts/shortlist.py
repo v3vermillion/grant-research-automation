@@ -36,10 +36,13 @@ def cash_points(m, ez=False):
 # In-kind-heavy charities (mostly pantries): judge size and cash runway on a cash basis from the return itself (free).
 ik = [r for r in rows if r.get("inkind")]
 if ik:
-    p = subprocess.run([sys.executable, "-I", os.path.join(HERE, "irs_return.py")] + [r["ein"] for r in ik],
-                       capture_output=True, text=True, timeout=600)
+    try:
+        lines = subprocess.run([sys.executable, "-I", os.path.join(HERE, "irs_return.py")] + [r["ein"] for r in ik],
+                               capture_output=True, text=True, timeout=600).stdout.splitlines()
+    except subprocess.TimeoutExpired:
+        lines = []  # each candidate below then says its cash basis wasn't checked
     got = {}
-    for line in p.stdout.splitlines():
+    for line in lines:
         try:
             d = json.loads(line); got[d["ein"]] = d
         except Exception:
@@ -68,11 +71,11 @@ rows = sorted(rows, key=lambda r: (-r["score"], -r["poverty"]))[:N]
 
 
 def fund(r):
-    p = subprocess.run([sys.executable, "-I", os.path.join(HERE, "funders.py"), r["ein"]], capture_output=True, text=True, timeout=90)
     try:
+        p = subprocess.run([sys.executable, "-I", os.path.join(HERE, "funders.py"), r["ein"]], capture_output=True, text=True, timeout=90)
         return json.loads(p.stdout.strip().splitlines()[-1])
-    except Exception:
-        return {"ok": False, "error": p.stderr[-200:]}
+    except (subprocess.TimeoutExpired, ValueError, IndexError) as ex:
+        return {"ok": False, "error": str(ex)[-200:]}
 
 
 with ThreadPoolExecutor(4) as ex:

@@ -9,7 +9,7 @@
       "name": "grant-research-automation",
       "source": "./plugins/grant-research-automation",
       "description": "Turns one line into a researched, fact-checked grant prospect list for a U.S. nonprofit, from public sources only.",
-      "version": "1.1.1"
+      "version": "1.1.2"
     }
   ]
 }

@@ -2,6 +2,39 @@
 
 Notable changes to the plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). The version here always matches `plugin.json` and `marketplace.json`.
 
+## [1.1.2] - 2026-12-26
+
+Fixes from a full review and from a real run. Each one has a test.
+
+### Fixed
+
+**Finding and checking funders**
+
+- **The tax-return reader could read the wrong form.** About 1 in 90 foundations also files Form 990-T, and `irs_return.py` sometimes picked it, which hid the "preselected only" box. Only Forms 990, 990-EZ and 990-PF are read now.
+- **Outages looked like answers.** A blocked IRS file read as "no return posted", and an unreachable grants index as "0 funder leads". `irs_return.py`, `irs_check.py`, `peer_funders.py` and `shortlist.py` now say what couldn't be read, and downloads are tried twice.
+- **Different funders with near-identical names were merged.** `merge_research.py` keeps them apart when their EINs differ and lists them as a conflict. `irs_check.py` also lists candidates it couldn't check because they have no EIN.
+- **The funder sweep stopped on its first saved page.** Saved tool results often hold a line of text after the JSON; `sweep_list.py` now reads them as they are, and names any file it can't read instead of stopping.
+- **Find mode could pass over a group whose only web page is on Facebook.** Every candidate now gets a Facebook-only search as well as the ordinary one, with a test for whether the page is really theirs. The website check no longer asks for a Christian mission unless the request does.
+
+**Checks before delivery**
+
+- **Only the first date of a deadline was checked.** `validate_data.py` now checks every firm date in the cell against the funder's quote, and a word like "usually" elsewhere in the cell no longer switches the check off. It also names rows with missing cells.
+- **The anonymity check couldn't read text inside PDFs.** `check_outputs.py` now reads every page. It also fails on a missing or empty folder and on a one-page summary that isn't one page.
+- **The files said every partner "already knows" the organization.** The headings are neutral now, and each partner's "why" must name the tie or say "No tie found yet".
+
+**Building the files**
+
+- **Crashes** on a foundation whose grants list has no amounts, on a research note written as plain text, and on a "/" in an organization's name.
+- **Workbook layout.** Long notes wrap instead of shrinking the printed page, and rows are tall enough for long funder names.
+- Text from the web that starts with "=" stays text in the workbook instead of becoming a formula.
+
+**Running it**
+
+- **A run could spend more than its $0.50 Apify limit.** Agents now ask the new `apify_budget.py` before each Apify page read, and it refuses once a limit is reached.
+- The briefs tell every agent to treat web pages as information, never as instructions, and how to find connector tools that have longer names (as they do in Claude Code).
+- A run now says so when Tavily isn't connected, instead of only when it's out of credits.
+- README: the one-line Claude Code install needs version 2.1.292.
+
 ## [1.1.1] - 2026-12-26
 
 Documentation, packaging and tests, plus one fix. Apart from that fix, runs behave the same as in 1.1.0.
@@ -59,6 +92,7 @@ First release: one line builds a verified grant prospect list for a named U.S. n
 - The "A free gift from ..." subtitle follows the chosen sign-off.
 - The workbook's Effort header stays readable in iPhone previews.
 
-[1.1.1]: https://github.com/v3vermillion/grant-research-automation/compare/352235f...HEAD
+[1.1.2]: https://github.com/v3vermillion/grant-research-automation/compare/40d67a5...HEAD
+[1.1.1]: https://github.com/v3vermillion/grant-research-automation/compare/352235f...40d67a5
 [1.1.0]: https://github.com/v3vermillion/grant-research-automation/compare/826b63e...352235f
 [1.0.0]: https://github.com/v3vermillion/grant-research-automation/commit/2599a08
