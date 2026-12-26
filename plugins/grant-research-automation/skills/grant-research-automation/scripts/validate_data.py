@@ -2,7 +2,7 @@
 """Check data.json before building. Exits 1 if anything blocks delivery.
 
 Usage: python3 validate_data.py data.json [--forbid "Full Name" --forbid "other@email.com"]
-Blocking problems: missing fields, prospects without an official link or "how sure" label,
+Blocking problems: missing fields, prospects without an official link or "Verified" label (the "sure" field),
 a top-5 prospect that rests only on grant databases, a firm date without the funder's own quote of it,
 calendar entries with an unknown date type, placeholder text left in prospects, a prospect that requires an
 audit when org.has_audit is false, and any
@@ -44,7 +44,7 @@ for i, p in enumerate(P, 1):
                 errors.append(f"top-5 prospect {i}: empty '{k}'")
         sure = str(p.get("sure", "")).strip()
         if not re.match(r"(Confirmed on|Partly confirmed)", sure):
-            errors.append(f"top-5 prospect {i} ({p.get('name', '?')}): 'how sure' is '{sure[:60]}'. The top 5 must be "
+            errors.append(f"top-5 prospect {i} ({p.get('name', '?')}): 'Verified' (sure) is '{sure[:60]}'. The top 5 must be "
                           "confirmed on the funder's own site or on its IRS return read in this run; move it below the "
                           "confirmed prospects")
     # Firm dates need the funder's own words, read live (WebFetch), containing that date

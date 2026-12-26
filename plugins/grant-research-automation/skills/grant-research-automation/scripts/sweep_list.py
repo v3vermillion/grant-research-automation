@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Funder sweep, step 1: turn Instrumentl city pages into one deduplicated list of local foundations.
 
-Usage: python3 sweep_list.py OUT_DIR TAVILY_RESULT.json [TAVILY_RESULT.json ...]
-Input: saved results of pages like the one below, from either tavily_extract (JSON with "results":[{url, title,
-raw_content}]) or firecrawl_scrape (JSON with "markdown" and "metadata"). Tavily sometimes returns a cached page
+Usage: python3 sweep_list.py OUT_DIR PAGE_RESULT.json [PAGE_RESULT.json ...]
+Input: saved results of pages like the one below, from Apify web-fetch (JSON with "actorName" and "body"; a live read,
+tested Dec 26, 2026), tavily_extract (JSON with "results":[{url, title, raw_content}]) or firecrawl_scrape (JSON with
+"markdown" and "metadata"). Tavily sometimes returns a cached page
 without the funder table; the script warns, and those pages should be re-read with firecrawl_scrape (about 1 credit).
 Pages look like
   https://www.instrumentl.com/foundations/<state>/<city>/human-services
@@ -28,7 +29,16 @@ LOW, HIGH = 25_000, 15_000_000
 
 seen = {}
 def pages(data):
-    if isinstance(data, dict) and "results" in data:
+    if isinstance(data, dict) and "body" in data and "actorName" in data:  # Apify web-fetch result (live page read)
+        body = data["body"]
+        if isinstance(body, str):
+            try:
+                body = json.loads(body)
+            except ValueError:
+                body = {}
+        md = (body or {}).get("metadata", {}) or {}
+        yield {"url": body.get("url", "") if body else "", "title": md.get("title", ""), "raw_content": (body or {}).get("markdown", "")}
+    elif isinstance(data, dict) and "results" in data:
         for r in data["results"]:
             yield {"url": r.get("url", ""), "title": r.get("title", ""), "raw_content": r.get("raw_content", "")}
     elif isinstance(data, dict) and "markdown" in data:

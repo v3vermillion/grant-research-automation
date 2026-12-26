@@ -183,7 +183,7 @@ ws.cell(r, 2, "Good to know").font = font(13, True, NAVY)
 notes = D.get("notes") or [
     "Dates marked \"Published\" come from the funder's own site. \"Expected\" dates follow last year's pattern or copies of IRS filings; confirm them before relying on them.",
     "Funders change their rules. Open each link to confirm details before applying.",
-    "The \"How sure\" column shows which details were confirmed on the funder's own site and which come from copies of its IRS filings in grant databases.",
+    "The \"Verified\" column shows where each funder's details were checked: on its own website, on its own IRS return, or only in a grant database's copy (confirm those before applying).",
     "Amounts come from each funder's guidelines or its recent grants to similar groups (public IRS filings and grant lists).",
     f"Yellow cells are for you to fill in. For example, in {ALLTAB}: Status \"Submitted\", Date submitted 1/8/{YEAR}, Amount requested $5,000.",
 ]
@@ -224,7 +224,7 @@ ws.row_dimensions[1].height = 30
 ws["A2"] = "Ranked by fit, size, effort and timing. Yellow columns are for tracking your requests."
 ws["A2"].font = font(10, italic=True, color="595959")
 hdr = ["#", "Funder / program", "Type", "Typical amount", "Next date", "How to apply", "Effort",
-       "Watch out for", "Similar groups funded", "Contact", "How sure", "Link",
+       "Watch out for", "Similar groups funded", "Contact", "Verified", "Link",
        "Status", "Date submitted", "Amount requested", "Amount awarded", "Notes"]
 W = [4, 24, 11, 20, 20, 30, 10, 38, 30, 26, 18, 10, 14, 12, 13, 13, 24]
 widths(ws, W)

@@ -27,6 +27,9 @@ sp = os.path.join(work, "status.md")
 if os.path.exists(sp) and not any(l.strip().startswith("Tools:") for l in open(sp, encoding="utf-8")):
     missing.append("tool check not recorded: add the 'Tools:' line to status.md (Step 1, tool check)")
 need("intake.md", "intake with benefit verdict")
+irs_off = os.path.exists(sp) and any("IRS check: unavailable" in l for l in open(sp, encoding="utf-8"))
+if not irs_off:
+    need("irs.md", "IRS return check of every candidate (scripts/irs_check.py), or 'IRS check: unavailable' in status.md")
 need("factsheet.md", "final fact sheet (Block A)")
 frags = glob.glob(os.path.join(work, "research", "3-*.json"))
 want = 7 if mode == "deep" else 5

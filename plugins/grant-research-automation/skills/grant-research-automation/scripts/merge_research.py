@@ -88,6 +88,29 @@ if os.path.exists(sweep_file):
                               "application_url": s.get("website", ""), "ein": s.get("ein", ""),
                               "notes": f"sweep score {s.get('score')}"})
 
+# Funders of similar groups nearby (scripts/peer_funders.py): leads with peer-grant evidence, already screened on
+# their newest IRS return. Each still goes through scoring and verification like any sweep survivor.
+peers_file = os.path.join(work, "sweep", "peers.json")
+if os.path.exists(peers_file):
+    files.append("peers")
+    for f in json.load(open(peers_file, encoding="utf-8")).get("funders", []):
+        k = key(f["name"]) + "|"
+        g = groups.setdefault(k, {"funder": f["name"], "fkey": key(f["name"]), "found_in": [], "versions": [],
+                                  "peer_grants": []})
+        g["found_in"].append("peers")
+        irs = f.get("irs") or {}
+        app = (irs.get("application") or [{}])[0] if irs.get("application") else {}
+        g["versions"].append({"funder": f["name"], "type": "Foundation", "confidence": "Unverified", "ein": f.get("ein", ""),
+                              "evidence_similar_grants": "; ".join(f"{x['peer']} ({x['peer_city']}): ${x['amount']:,.0f} ({x['year']})" for x in f.get("grants", [])[:5]),
+                              "contact": " ".join(x for x in [app.get("to", ""), app.get("address", ""), app.get("phone", "")] if x),
+                              "how_to_apply": app.get("form_and_contents", ""), "next_deadline": app.get("deadlines", ""),
+                              "paperwork_flags": f.get("note", ""),
+                              "notes": f"funds {f.get('peers_funded')} similar nearby groups; IRS {irs.get('form','?')} {str(irs.get('tax_period') or '')[:4]}: {irs.get('verdict') or 'public charity or not yet in IRS e-file data'}",
+                              "sources": [f.get("source", "")]})
+        for x in f.get("grants", []):
+            peers.append({"funder": f["name"], "grantee": f"{x['peer']} ({x['peer_city']})", "amount": f"${x['amount']:,.0f}",
+                          "year": x["year"], "source": f.get("source", ""), "found_in": "peers"})
+
 # An entry with no program joins its funder's only named program
 for k in [k for k in groups if k.endswith("|")]:
     named = [j for j in groups if j != k and groups[j]["fkey"] == groups[k]["fkey"]]

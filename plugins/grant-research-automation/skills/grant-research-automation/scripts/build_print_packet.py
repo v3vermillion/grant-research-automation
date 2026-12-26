@@ -138,7 +138,7 @@ st.append(Paragraph(f"All {len(P)} recommended funders", S["h1"]))
 for i, p in enumerate(P, 1):
     fields = [("Type", p["type"]), ("Typical amount", p["amount"]), ("Next date", p["next"]), ("How to apply", p["how"]),
               ("Effort", p["effort"]), ("Watch out for", p["watch"]), ("Similar groups funded", p["similar"]),
-              ("Contact", p["contact"]), ("How sure", p["sure"]), ("Web address", p.get("link", ""))]
+              ("Contact", p["contact"]), ("Verified", p["sure"]), ("Web address", p.get("link", ""))]
     rows = [[Paragraph(f"{i}. {md(p['name'])}", S["hdr"]), ""]]
     rows += [[Paragraph(k, S["cellb"]), Paragraph(md(v), S["cell"])] for k, v in fields if v]
     rows.append([Paragraph("Status / notes", S["cellb"]), Paragraph("", S["cell"])])

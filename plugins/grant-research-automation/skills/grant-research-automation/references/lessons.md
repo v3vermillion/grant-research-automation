@@ -6,6 +6,8 @@ These are mistakes made or nearly made on earlier runs. Each is a check to run b
 - **Don't conclude "no website/email" from directory listings.** Search at least four ways: "<org> official website" in Tavily, the city's local-organizations page, the org's Facebook intro (search snippets show email and site), and donation-platform and database profiles (Benevity, Zeffy, Cause IQ, Candid). This was missed once and the user had to correct it. Tavily found the site on its first query.
 - **Annual numbers only.** Monthly social-media counts don't add up to the annual figure. Use the website's annual total or the 990 Part III program description.
 - **Old pages.** A donation page can be 10+ years old ("funded solely by private donations"). Check it against recent Facebook posts and the latest 990.
+- **The Facebook intro can hold the only email.** One charity's email appeared on no page of its website and in no search result, but Apify's Facebook page reader returned it. Check the intro before failing the email gate.
+- **Pantries look bigger than they are.** Donated food is booked as revenue and as expense. One pantry reported $5.4M in revenue with $142K in cash revenue, and its months of cash looked far shorter than they were. Judge size and cash on a cash basis (`irs_return.py` gives the in-kind figure). The IRS extract's "noncash" flag said "no" for that pantry, so don't rely on it.
 
 ## Funder rules that flipped a verdict
 - **Church pass-through bans.** Denominational grants may require the congregation to run the ministry itself and forbid passing money to a separate nonprofit, even one housed in the church.
@@ -24,6 +26,14 @@ These are mistakes made or nearly made on earlier runs. Each is a check to run b
 - **Invitation-only rounds with one topic a year.** A quarterly funder that funds one cause in only one quarter makes the handoff date urgent. Always run the timing scan.
 - **Aggregator quirks.** Databases may list a small charity as a "foundation" because it gives gift cards to clients (990 grants to individuals). Aggregator grant sizes often conflict with each other, so use ranges and label the source.
 - **Dates.** Pages labeled "2026 Application" can link to the 2025 process. Recurring dates are often printed without a year. Corporate parent and regional pages can give different reopening dates.
+
+## Tool routes added December 26, 2026 (tested)
+- **IRS returns, free and official.** `scripts/irs_return.py <EIN>` finds the newest e-filed return in the IRS's own index files (apps.irs.gov/pub/epostcard/990/xml) and reads just that return out of the IRS's batch zip with range requests. 30 of 30 random 990-PFs matched their raw text. The index's batch letter can be off by one (listed 05A, file in 05B) and some batches use Deflate64; the script handles both. Returns appear months after filing, so a found=false means "use the older route", not "no return".
+- **Most family foundations are closed.** In that random sample, 23 of 30 ticked "preselected only" and only 4 published an application section. A Granted profile doesn't show the box, which is why every candidate's return is read now.
+- **Peer funders.** The free grants index (funders.opengrants.io) lists each charity's foundation funders with their EINs. Many hits are donor-advised funds and giving platforms (Fidelity, Schwab, PayPal, AmazonSmile) and out-of-state federations: those are donors' choices, not open programs, and `peer_funders.py` drops them. Peers must be local (same county or ZIP area): statewide peers brought in other cities' community foundations.
+- **Apify web-fetch** reads any URL live, including script-loaded pages (Cause IQ, Instrumentl), for about 0.05-0.25 cents a page, and reports a 404 as a 404. It waited 120 seconds on a site that was down, so don't send it a site that already reset the connection.
+- **Apify Facebook readers.** `apify/facebook-posts-scraper` returned 36 dated posts (4 months) for a pantry in 45 seconds for about 18 cents, past the login wall that had stopped a search-based review, and named seven supporters that review had missed. `apify/facebook-pages-scraper` (about 1 cent a page) returns the intro, email, website, phone and address.
+- **Live state records beat snippets.** A search snippet showed a charity's last state annual report as 2024; the live record showed August 2026 and good standing.
 
 ## Tool routes (tested December 18, 2026)
 **What works**
