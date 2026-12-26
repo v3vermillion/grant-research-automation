@@ -1,8 +1,15 @@
 #!/usr/bin/env python3
-"""Rank every U.S. Christian human-service charity by need, using free public data only (no tool credits).
+"""Rank U.S. human-service charities by need, using free public data only (no tool credits).
+
+Screens 501(c)(3) charities that file a Form 990 or 990-EZ, do direct human-service work and report roughly $100K to
+$2.5M in yearly revenue (up to $10M when most of it is donated goods; shortlist.py then re-checks those on a cash
+basis). Without --any-faith it keeps only charities with a Christian name or a religion NTEE code; the skill passes
+--any-faith unless the request says "christian".
 
 Usage: python3 -I find_next.py OUT_DIR [--done done_orgs.csv] [--skip "Name, ST; Name"] [--skip-file names.txt]
                                 [--state OH] [--any-faith] [--top 25]
+  --any-faith           consider every mission, not only Christian ones
+  --state ST            only charities in this state
   --skip / --skip-file  more organizations already served or ruled out, by name (one per line in the file; an
                         optional ", ST" limits the match to that state). Use them for names found in memory, Project
                         docs or the request that the done list may not have yet.
