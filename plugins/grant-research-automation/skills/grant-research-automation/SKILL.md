@@ -96,7 +96,7 @@ Save long results to files (`_save_result_to_file: true`) and pull out only the 
 | Granted reports a usage limit | Tell the user right away: the funder sweep will screen on Candid's flags only, and a free Granted account raises the limit. Keep going. |
 | Candid fails | Note it; identity and screening use Tavily and Granted. Keep going. |
 | No Apify tools, or under $0.60 left | Keep going on the older routes (Tavily for Facebook snippets and page reads). Mention it in the Checkpoint A post. |
-| `irs_return.py` errors (the IRS site is unreachable from this workspace) | Keep going on the older IRS route (Firecrawl, TinyFish, Granted's copy); skip `peer_funders.py` and `irs_check.py` and add "IRS check: unavailable" to `status.md`. |
+| `irs_return.py` or `irs_check.py` exits 2 with "DATA SOURCE UNREACHABLE" (the IRS site is unreachable from this workspace) | Keep going on the older IRS route (Firecrawl, TinyFish, Granted's copy); skip `peer_funders.py` and `irs_check.py` and add "IRS check: unavailable" to `status.md`. |
 
 Record one line in `status.md` starting `Tools:`, for example `Tools: Tavily ok · Firecrawl out (refreshes 11:20 AM ET) · TinyFish ok · Apify ok ($4.50 left) · IRS e-file ok · Granted ok · Candid ok`. `gate.py` requires it. Tavily doesn't report its remaining balance, so this check only tells "working" from "out". If Tavily runs out mid-run, agents switch to free web search, and the handoff says so.
 

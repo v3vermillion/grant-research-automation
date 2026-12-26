@@ -1,0 +1,8 @@
+# Python packages the scripts use beyond the standard library (Python 3.10 or later).
+# Claude's code-execution sandbox already has openpyxl and reportlab, and the scripts install the other
+# two on first use. On your own machine (Claude Code), install them once:
+#   pip install -r requirements.txt
+openpyxl>=3.1          # build_workbook.py, check_outputs.py
+reportlab>=4.0         # build_onepager.py, build_print_packet.py
+xlrd>=2.0              # find_next.py: reads the Census county poverty file (.xls)
+zipfile-deflate64>=0.2 # irs_return.py: some IRS e-file batches use Deflate64

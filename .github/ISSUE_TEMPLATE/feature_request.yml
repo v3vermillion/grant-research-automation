@@ -1,0 +1,22 @@
+name: An idea
+description: Something the plugin should do, or do differently.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The situation, before the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+    validations:
+      required: true
+  - type: textarea
+    id: cost
+    attributes:
+      label: Would it add time, credits or a new service?
+      description: Runs are long and use free-tier credits, so this matters. Leave blank if you don't know.

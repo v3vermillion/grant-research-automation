@@ -1,0 +1,39 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: |
+            requirements-dev.txt
+            plugins/grant-research-automation/skills/grant-research-automation/scripts/requirements.txt
+      - name: Install
+        run: pip install -r requirements-dev.txt
+      - name: Check for syntax errors and undefined names
+        run: ruff check --select E9,F63,F7,F82 .
+      - name: Check that dist/ matches the plugin folder
+        run: python tools/build_dist.py --check
+      - name: Run the tests
+        run: python -m pytest

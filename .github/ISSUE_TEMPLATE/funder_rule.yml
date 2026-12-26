@@ -1,0 +1,26 @@
+name: A funder rule the plugin got wrong
+description: A kind of rule or fine print that fooled a run, so it can be added to the lessons the plugin checks.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The plugin's lessons file is a list of mistakes from real runs. Describe the pattern generically, without naming the nonprofit or the funder.
+  - type: textarea
+    id: pattern
+    attributes:
+      label: What was the rule or fine print?
+      placeholder: "A community foundation's press release named three counties, but its Apply page allowed only two."
+    validations:
+      required: true
+  - type: textarea
+    id: effect
+    attributes:
+      label: What did the run do, and what should it have done?
+    validations:
+      required: true
+  - type: textarea
+    id: where
+    attributes:
+      label: Where does the funder state the rule?
+      description: The kind of page (Apply page, FAQ, tax return, application form), not a link.

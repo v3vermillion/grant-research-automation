@@ -5,7 +5,7 @@ funders.opengrants.io (built from foundations' tax returns) + the IRS e-file rea
 Usage: python3 -I peer_funders.py OUT_DIR --ein EIN --zip ZIP [--ntee K3,P60] [--revenue N] [--keywords "food,pantry"]
   --ntee      NTEE prefixes that define "same kind of work". Default: the organization's own NTEE (first 2 characters).
               Required when its NTEE is missing or religious (X...), since peers would then be churches.
-  --revenue   the organization's yearly revenue; peers are kept between a fifth and five times it (default: any size)
+  --revenue   the organization's yearly revenue; peers are kept between a tenth and ten times it (default: any size)
 Writes OUT_DIR/peers.json and OUT_DIR/peers.md. merge_research.py reads peers.json.
 
 What it does
