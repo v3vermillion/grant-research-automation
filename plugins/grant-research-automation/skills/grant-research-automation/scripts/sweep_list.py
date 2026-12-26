@@ -2,16 +2,21 @@
 """Funder sweep, step 1: turn Instrumentl city pages into one deduplicated list of local foundations.
 
 Usage: python3 sweep_list.py OUT_DIR PAGE_RESULT.json [PAGE_RESULT.json ...]
-Input: saved results of pages like the one below, from Apify web-fetch (JSON with "actorName" and "body"; a live read,
-tested Dec 26, 2026), tavily_extract (JSON with "results":[{url, title, raw_content}]) or firecrawl_scrape (JSON with
-"markdown" and "metadata"). Tavily sometimes returns a cached page
-without the funder table; the script warns, and those pages should be re-read with firecrawl_scrape (about 1 credit).
+Input: the files that Claude's tools save when called with _save_result_to_file, exactly as saved (no clean-up needed),
+from Apify web-fetch (JSON with "actorName" and "body"; a live read), tavily_extract (JSON with
+"results":[{url, title, raw_content}]) or firecrawl_scrape (JSON with "markdown" and "metadata").
+A saved file often holds the JSON and then a plain-text summary line, which plain json.load() rejects with
+"Extra data"; load_result() below reads the JSON and ignores the rest.
+Every file either adds foundations or is named in a WARNING line that says what to do; one bad file never stops the others.
+Tavily sometimes returns a cached page without the funder table: read those pages once more with the other tool.
 Pages look like
   https://www.instrumentl.com/foundations/<state>/<city>/human-services
 Writes OUT_DIR/funders.tsv (name, total_giving, city, source page), largest first, after dropping
 names that are clearly not grantmakers for a small nonprofit (hospitals, universities, government
 boards, alumni groups) and anything giving under $25,000 or over $15 million a year.
+Exit 0 when at least one foundation was read, 1 when none was (the message says why).
 Tested Dec 18, 2026: wealthy-suburb pages surfaced mid-size family foundations that big-city pages missed.
+Tested Dec 26, 2026: 15 Apify pages read straight from their saved files, 118 foundations.
 """
 import csv
 import json
@@ -28,6 +33,21 @@ DROP = re.compile(r"hospital|health system|university|college|school district|bo
 LOW, HIGH = 25_000, 15_000_000
 
 seen = {}
+
+
+def load_result(path):
+    """The JSON object in a saved tool result, or None. Ignores any text before or after it."""
+    text = open(path, encoding="utf-8", errors="replace").read()
+    for m in re.finditer(r"^\s*(?=\{)", text, re.M):
+        try:
+            data, _ = json.JSONDecoder().raw_decode(text, m.end())
+        except ValueError:
+            continue
+        if isinstance(data, dict):
+            return data
+    return None
+
+
 def pages(data):
     if isinstance(data, dict) and "body" in data and "actorName" in data:  # Apify web-fetch result (live page read)
         body = data["body"]
@@ -48,16 +68,21 @@ def pages(data):
 
 
 for p in paths:
-    data = json.load(open(p, encoding="utf-8"))
-    for r in pages(data):
+    data = load_result(p) if os.path.exists(p) else None
+    found = list(pages(data)) if data else []
+    if not found:
+        print(f"WARNING: no page could be read from this file; fetch its city page again: {p}")
+    for r in found:
         if r["url"] and "instrumentl.com/foundations" not in r["url"]:
+            print(f"WARNING: not an Instrumentl city page, skipped: {r['url']}")
             continue
         # A city with no page falls back to the statewide list ("Foundations in <State>"); skip those.
         if not re.search(r"Foundations in [^|,]+, [A-Z]{2}\b", r.get("title", "") + " " + r.get("raw_content", "")[:3000]):
             print(f"WARNING: no city page (state fallback), skipped: {r['url']}")
             continue
         if not ROW.search(r.get("raw_content", "")) and "| [" not in r.get("raw_content", ""):
-            print(f"WARNING: no funder table found; re-read with firecrawl_scrape: {r['url'] or r['title']}")
+            print("WARNING: no funder table found; read this page once more with the other tool (Apify web-fetch or Tavily "
+                  f"extract), then run this script again with the new file added: {r['url'] or r['title']}")
             continue
         for line in r.get("raw_content", "").splitlines():
             m = ROW.match(line.strip())
@@ -85,3 +110,5 @@ with open(os.path.join(out_dir, "funders_dropped.tsv"), "w", newline="", encodin
         if r["dropped"]:
             w.writerow([r["name"], r["total_giving"], r["city"], r["dropped"]])
 print(f"{len(rows)} unique foundations, {len(keep)} kept -> {os.path.join(out_dir, 'funders.tsv')}")
+if not rows:
+    sys.exit("No foundation was read from any file. See the WARNING lines above: fetch those pages again, or pick other cities.")

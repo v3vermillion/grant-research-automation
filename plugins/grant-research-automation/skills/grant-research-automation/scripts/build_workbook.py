@@ -7,6 +7,7 @@ See references/data-schema.md for the data.json format.
 """
 import json
 import os
+import re
 import sys
 
 from openpyxl import Workbook
@@ -14,10 +15,16 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.worksheet.pagebreak import Break
+from reportlab.pdfbase.pdfmetrics import stringWidth
 
 D = json.load(open(sys.argv[1], encoding="utf-8"))
 OUT_DIR = sys.argv[2] if len(sys.argv) > 2 else "."
 os.makedirs(OUT_DIR, exist_ok=True)
+
+def safe_name(stem):
+    """A file name every system accepts: letters, digits, spaces, dots, "_" and "-" (a "/" in a name once broke the build)."""
+    return " ".join(re.sub(r"[^\w .\-]", " ", re.sub(r"['\u2019]", "", stem)).split()) or "Grant Opportunities"
+
 
 ORG = D["org"]
 NAME = ORG["name"]
@@ -29,7 +36,7 @@ TOP = min(5, N)
 SENDER = D.get("sender", "A local volunteer")
 GIFT_FROM = (SENDER[0].lower() + SENDER[1:]) if SENDER.split(" ", 1)[0] in ("A", "An", "The") else SENDER  # "A volunteer" -> "a volunteer"; a name stays as written
 TITLE = D.get("title") or f"{YEAR} Grant Opportunities for {NAME}"
-STEM = D.get("file_stem") or f"{NAME} {YEAR} Grant Opportunities"
+STEM = safe_name(D.get("file_stem") or f"{NAME} {YEAR} Grant Opportunities")
 ALLTAB = f"All {N} Prospects"
 CALTAB = f"{YEAR} Calendar"
 
@@ -95,14 +102,31 @@ def widths(ws, ws_widths):
         ws.column_dimensions[get_column_letter(i)].width = w
 
 
-def row_height(texts_widths, base=14, min_h=30):
-    lines = 1
-    for text, w in texts_widths:
-        if not text:
-            continue
-        per_line = max(8, int(w * 1.15))
-        n = sum(max(1, -(-len(p) // per_line)) for p in str(text).split("\n"))
-        lines = max(lines, n)
+def line_count(text, width, size=10):
+    """How many lines a cell needs: words are wrapped the way Excel wraps them, using real Arial letter widths.
+
+    Counting characters isn't enough: a long word moves to the next line whole, so a funder name could need three lines
+    where a character count said two, and its last line was cut off. Text is measured in bold, the widest it can be.
+    """
+    room = (width * 7 - 2) * 0.75  # column width in characters -> points, less the cell's padding
+    total = 0
+    for part in str(text).split("\n"):
+        lines, used = 1, 0.0
+        for word in part.split(" "):
+            w = stringWidth(word, "Helvetica-Bold", size)  # same letter widths as Arial Bold
+            space = stringWidth(" ", "Helvetica-Bold", size) if used else 0
+            if used and used + space + w > room:
+                lines, used, space = lines + 1, 0.0, 0
+            used += space + w
+            while used > room:  # one word longer than the column (a web address) breaks across lines
+                lines, used = lines + 1, used - room
+        total += lines
+    return total
+
+
+def row_height(texts_widths, base=14, min_h=30, size=10):
+    """Row height that shows every cell in full. Pass EVERY text column of the row, with its width."""
+    lines = max([line_count(text, w, size) for text, w in texts_widths if text] or [1])
     return max(min_h, lines * base + 6)
 
 
@@ -124,6 +148,7 @@ def print_setup(ws, landscape=True, repeat=None):
     ws.oddFooter.center.size = 8
 
 
+TOTALS = set()  # the cells that hold this script's own formulas
 wb = Workbook()
 wb.properties.creator = SENDER
 wb.properties.lastModifiedBy = SENDER
@@ -149,7 +174,7 @@ if urgent:
     c.font = font(11, True)
     c.alignment = WRAP_TOP
     c.fill = PatternFill("solid", fgColor=RED_LIGHT)
-    ws.row_dimensions[r].height = row_height([(urgent["text"], 112)], base=15, min_h=40)
+    ws.row_dimensions[r].height = row_height([(urgent["text"], 118)], base=15, min_h=40, size=11)
     r += 2
 
 ws.cell(r, 2, "What this is").font = font(13, True, NAVY)
@@ -158,14 +183,14 @@ ws.merge_cells(start_row=r, start_column=2, end_row=r, end_column=3)
 c = ws.cell(r, 2, D["what_this_is"])
 c.font = font(11)
 c.alignment = WRAP_TOP
-ws.row_dimensions[r].height = row_height([(D["what_this_is"], 112)], base=15, min_h=40)
+ws.row_dimensions[r].height = row_height([(D["what_this_is"], 118)], base=15, min_h=40, size=11)
 
 r += 2
 ws.cell(r, 2, "The tabs").font = font(13, True, NAVY)
 tabs = [
     ("Top 5", "The best opportunities, why each fits, and the first step for each."),
     (ALLTAB, "Every recommended funder with amounts, dates, how to apply and what to watch for. Yellow columns are for tracking your requests."),
-    ("More Leads", f"Partners who already know {SHORT} (a conversation, not an application), small extras, and funders to watch for later."),
+    ("More Leads", "Partners to call or write (a conversation, not an application), small extras, and funders to watch for later."),
     (CALTAB, f"Every date in order, from now through December {YEAR}."),
     ("Application Kit", "The documents most funders ask for, plus ready-to-use text for applications and outreach."),
 ]
@@ -193,7 +218,7 @@ for n in notes:
     c = ws.cell(r, 2, "•  " + n)
     c.font = font(11)
     c.alignment = WRAP_TOP
-    ws.row_dimensions[r].height = row_height([(n, 112)], base=15, min_h=20)
+    ws.row_dimensions[r].height = row_height([("•  " + n, 118)], base=15, min_h=20, size=11)
 print_setup(ws, landscape=False)
 
 # ------------------------------------------------------------------ Top 5
@@ -210,7 +235,7 @@ for i, p in enumerate(P[:TOP], 1):
     for c, v in enumerate(vals, 1):
         body_cell(ws, rr, c, v, bold=(c == 2), center=(c == 1), size=11)
     link_cell(ws, rr, 7, p.get("link"))
-    ws.row_dimensions[rr].height = row_height(list(zip(vals, W)), base=15, min_h=48)
+    ws.row_dimensions[rr].height = row_height(list(zip(vals, W)), base=15, min_h=48, size=11)
 ws.freeze_panes = ws.cell(r + 1, 1)
 print_setup(ws, repeat=f"{r}:{r}")
 TOP5_LAST_LINK_ROW = r + min(TOP, len(P))
@@ -247,6 +272,7 @@ for k, (lab, f, fmt) in enumerate(summary):
     col = 2 + k * 2
     ws.cell(5, col, lab).font = font(10, True, "595959")
     vc = ws.cell(6, col, f)
+    TOTALS.add((ws.title, vc.coordinate))
     vc.font = font(14, True, NAVY)
     vc.number_format = fmt
     vc.alignment = Alignment(horizontal="left")
@@ -303,7 +329,7 @@ def section(ws, r, heading, note, hdr, rows):
 
 
 r = section(ws, r, "Partners to ask (no application)",
-            f"These groups already know or fund {SHORT}. A short call or email is the next step.",
+            f"A short call or email is the next step. The Why column says which of these already help {SHORT}.",
             ["Who", "What to ask", "Why", "Contact"], D.get("partners", []))
 r = section(ws, r, "Small extras",
             "Smaller amounts, in-kind help, or a partner applies on the organization's behalf.",
@@ -355,7 +381,13 @@ for k, blk in enumerate(D.get("kit_texts", []), 2):
     ws.cell(r, 1, f"{k}. {blk['heading']}").font = font(13, True, NAVY)
     if blk.get("note"):
         r += 1
-        ws.cell(r, 1, blk["note"]).font = font(10, italic=True, color="595959")
+        # Merged across the table and wrapped: left as one long line, a note ran past the last column, and
+        # fit-to-page printing then shrank the whole tab to make room for it.
+        ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=len(W))
+        c = ws.cell(r, 1, blk["note"])
+        c.font = font(10, italic=True, color="595959")
+        c.alignment = WRAP_TOP
+        ws.row_dimensions[r].height = row_height([(blk["note"], sum(W))], min_h=18)
     r += 1
     ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=4)
     c = ws.cell(r, 1, blk["text"])
@@ -363,11 +395,18 @@ for k, blk in enumerate(D.get("kit_texts", []), 2):
     c.alignment = WRAP_TOP
     c.fill = PatternFill("solid", fgColor=GREY)
     c.border = BORDER
-    ws.row_dimensions[r].height = row_height([(blk["text"], 108)], base=13.5)
+    ws.row_dimensions[r].height = row_height([(blk["text"], sum(W))], base=14.5, size=11)
     if blk.get("page_break_after"):
         ws.row_breaks.append(Break(id=r + 1))
 print_setup(ws, landscape=False)
 
+# Text that starts with "=" (from a web page, say) must stay text. Only the four progress totals are real formulas.
+for sheet in wb.worksheets:
+    for row in sheet.iter_rows():
+        for c in row:
+            if c.data_type == "f" and (sheet.title, c.coordinate) not in TOTALS:
+                c.data_type = "s"
+                c.quotePrefix = True
 out = os.path.join(OUT_DIR, STEM + ".xlsx")
 wb.save(out)
 print(out)

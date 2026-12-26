@@ -23,12 +23,17 @@ from reportlab.platypus import (Flowable, KeepTogether, PageBreak, Paragraph, Si
 D = json.load(open(sys.argv[1], encoding="utf-8"))
 OUT_DIR = sys.argv[2] if len(sys.argv) > 2 else "."
 os.makedirs(OUT_DIR, exist_ok=True)
+def safe_name(stem):
+    """A file name every system accepts: letters, digits, spaces, dots, "_" and "-" (a "/" in a name once broke the build)."""
+    return " ".join(re.sub(r"[^\w .\-]", " ", re.sub(r"['\u2019]", "", stem)).split()) or "Grant Opportunities"
+
+
 ORG = D["org"]
 NAME, SHORT, YEAR = ORG["name"], ORG.get("short") or ORG["name"], D["plan_year"]
 SENDER = D.get("sender", "A local volunteer")
 GIFT_FROM = (SENDER[0].lower() + SENDER[1:]) if SENDER.split(" ", 1)[0] in ("A", "An", "The") else SENDER  # "A volunteer" -> "a volunteer"; a name stays as written
 TITLE = D.get("title") or f"{YEAR} Grant Opportunities for {NAME}"
-STEM = D.get("packet_stem") or f"{NAME} {YEAR} Grants Print Packet"
+STEM = safe_name(D.get("packet_stem") or f"{NAME} {YEAR} Grants Print Packet")
 P = D["prospects"]
 TOP = min(5, len(P))
 

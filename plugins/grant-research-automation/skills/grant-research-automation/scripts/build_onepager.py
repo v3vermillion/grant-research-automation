@@ -3,7 +3,7 @@
 
 Usage: python3 build_onepager.py data.json OUTPUT_DIR
 Writes "<onepager_stem>.pdf" and prints its path. Text may use **bold** markers.
-If the page overflows, the script trims calendar rows until it fits on one page.
+If the page overflows, the script trims calendar rows until it fits on one page. Exit 1 if it still doesn't fit.
 """
 import json
 import os
@@ -20,13 +20,18 @@ from reportlab.platypus import Flowable, Paragraph, SimpleDocTemplate, Spacer, T
 D = json.load(open(sys.argv[1], encoding="utf-8"))
 OUT_DIR = sys.argv[2] if len(sys.argv) > 2 else "."
 os.makedirs(OUT_DIR, exist_ok=True)
+def safe_name(stem):
+    """A file name every system accepts: letters, digits, spaces, dots, "_" and "-" (a "/" in a name once broke the build)."""
+    return " ".join(re.sub(r"[^\w .\-]", " ", re.sub(r"['\u2019]", "", stem)).split()) or "Grant Opportunities"
+
+
 ORG = D["org"]
 NAME, SHORT, YEAR = ORG["name"], ORG.get("short") or ORG["name"], D["plan_year"]
 SENDER = D.get("sender", "A local volunteer")
 GIFT_FROM = (SENDER[0].lower() + SENDER[1:]) if SENDER.split(" ", 1)[0] in ("A", "An", "The") else SENDER  # "A volunteer" -> "a volunteer"; a name stays as written
 TITLE = D.get("title") or f"{YEAR} Grant Opportunities for {NAME}"
-WB_STEM = D.get("file_stem") or f"{NAME} {YEAR} Grant Opportunities"
-STEM = D.get("onepager_stem") or f"{NAME} {YEAR} Grants One-Page Summary"
+WB_STEM = safe_name(D.get("file_stem") or f"{NAME} {YEAR} Grant Opportunities")
+STEM = safe_name(D.get("onepager_stem") or f"{NAME} {YEAR} Grants One-Page Summary")
 OP = D.get("onepager", {})
 P = D["prospects"]
 TOP = min(5, len(P))
@@ -127,7 +132,7 @@ def build(cal_limit):
     right_parts = [[rt]]
     lines = OP.get("partner_lines") or [f"**{p[0]}:** {p[1]}" for p in D.get("partners", [])[:4]]
     if lines:
-        pt_rows = [[Paragraph(f"Worth a phone call: partners who already know {md(SHORT)}", S["hdr"])]]
+        pt_rows = [[Paragraph("Worth a call or email (no application)", S["hdr"])]]
         pt_rows += [[Paragraph(md(x), S["cell"])] for x in lines]
         pt = Table(pt_rows, colWidths=[right_w])
         pt.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), NAVY), ("BOX", (0, 0), (-1, -1), 0.4, LINE),
@@ -159,3 +164,6 @@ while True:
         break
     limit -= 1
 print(path, f"(pages: {n_pages}, calendar rows: {limit})")
+if n_pages != 1:
+    sys.exit("ERROR: the summary runs onto a second page even with the shortest calendar. Shorten the longest texts in "
+             "data.json (urgent.pdf_text, the top 5's first steps, onepager.ready, onepager.partner_lines) and build again.")

@@ -79,3 +79,74 @@ def test_committed_examples_match_a_fresh_build(built):
         assert a == b, f"examples/ workbook differs on the '{name}' tab; run: python3 tools/build_examples.py"
     for pattern in ("*One-Page Summary.pdf", "*Print Packet.pdf"):
         assert pdf_pages(only(os.path.join(ROOT, "examples"), pattern)) == pdf_pages(only(built, pattern))
+
+
+def test_long_notes_wrap_and_long_funder_names_fit(tmp_path):
+    with open(EXAMPLE, encoding="utf-8") as fh:
+        data = json.load(fh)
+    note = "Update the numbers before sending, and keep them the same as on the latest return. " * 4
+    data["kit_texts"][0]["note"] = note
+    data["calendar"][0].update(who="Southwest Example Development Corporation Neighborhood Assistance", what="Call")
+    path = tmp_path / "data.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    assert run_script("build_workbook.py", path, tmp_path).returncode == 0
+    wb = openpyxl.load_workbook(only(tmp_path, "*.xlsx"))
+    kit = wb["Application Kit"]
+    cell = next(c for row in kit.iter_rows() for c in row if c.value == note)
+    assert cell.alignment.wrap_text and kit.row_dimensions[cell.row].height >= 3 * 14
+    assert any(cell.coordinate in merged for merged in kit.merged_cells.ranges)
+    cal = wb["2027 Calendar"]
+    row = next(c.row for r in cal.iter_rows() for c in r if c.value == data["calendar"][0]["who"])
+    assert cal.row_dimensions[row].height >= 3 * 14  # the name takes three lines in that column
+
+
+def test_no_file_claims_a_partner_already_knows_the_organization(built):
+    wb = openpyxl.load_workbook(only(built, "*.xlsx"))
+    text = " ".join(str(c.value) for ws in wb for row in ws.iter_rows() for c in row if c.value)
+    assert "already know" not in text
+
+
+def build(data, folder, *builders):
+    path = folder / "data.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    out = folder / "out"
+    return out, [run_script(b, path, out) for b in builders]
+
+
+def test_output_check_reads_the_text_on_pdf_pages(example, tmp_path):
+    example["prospects"][0]["first"] = "Ask Zebulon Quackenbush about the form."
+    out, _ = build(example, tmp_path, "build_onepager.py", "build_print_packet.py")
+    result = run_script("check_outputs.py", out, "--forbid", "zebulon quackenbush")
+    assert result.returncode == 1 and result.stdout.count("found inside") == 2
+
+
+def test_output_check_fails_on_a_missing_or_empty_folder(tmp_path):
+    assert run_script("check_outputs.py", tmp_path).returncode == 1
+    assert run_script("check_outputs.py", tmp_path / "nowhere").returncode == 1
+
+
+def test_a_summary_that_needs_two_pages_is_an_error(example, tmp_path):
+    for p in example["prospects"][:5]:
+        p["first"] += " Then call the office and ask for the program officer." * 9
+    out, results = build(example, tmp_path, "build_onepager.py")
+    assert results[0].returncode == 1 and "second page" in results[0].stderr
+    assert run_script("check_outputs.py", out).returncode == 1
+
+
+def test_text_that_looks_like_a_formula_stays_text(example, tmp_path):
+    text = '=HYPERLINK("https://www.example.org","Apply here")'
+    example["prospects"][0]["watch"] = text
+    out, _ = build(example, tmp_path, "build_workbook.py")
+    wb = openpyxl.load_workbook(only(out, "*.xlsx"))
+    cells = [c for ws in wb for row in ws.iter_rows() for c in row if isinstance(c.value, str) and c.value.startswith("=")]
+    assert [c.data_type for c in cells if c.value == text] == ["s"]
+    assert sum(c.data_type == "f" for c in cells) == 4  # the progress totals
+
+
+def test_a_slash_in_the_name_does_not_break_the_build(example, tmp_path):
+    example["org"]["name"] = "Example Loaves/Fishes Pantry"
+    for stem in ("file_stem", "onepager_stem", "packet_stem"):
+        example.pop(stem, None)
+    out, results = build(example, tmp_path, "build_workbook.py", "build_onepager.py", "build_print_packet.py")
+    assert [r.returncode for r in results] == [0, 0, 0]
+    assert os.path.basename(only(out, "*.xlsx")).startswith("Example Loaves Fishes Pantry")

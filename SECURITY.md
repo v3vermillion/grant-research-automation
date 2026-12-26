@@ -7,11 +7,11 @@ Please report security problems privately, not in a public issue:
 1. Go to the repository's **Security** tab.
 2. Choose **Report a vulnerability** and describe what you found and how to reproduce it.
 
-You can expect a first reply within about a week. This is a volunteer project, so fixes take as long as they take, but a confirmed problem will be fixed in the next release and credited to you if you'd like.
+You can expect a first reply within about a week. This is a volunteer project, so fixes take as long as they take, but a confirmed problem will be fixed in the next version and credited to you if you'd like.
 
 If the **Report a vulnerability** button isn't there, open a [bug report](https://github.com/v3vermillion/grant-research-automation/issues/new/choose) that says only "security report, please contact me", without details.
 
-Only the latest release is supported.
+Only the latest version on the `main` branch is supported.
 
 ## What counts
 
@@ -31,7 +31,7 @@ So you can judge it for yourself:
 - **Two scripts install a Python package on first use** if it is missing: `irs_return.py` installs `zipfile-deflate64` and `find_next.py` installs `xlrd`, both from PyPI, using pip's `--break-system-packages` flag, so on your own machine the package goes into your main Python environment. Install them yourself beforehand (`scripts/requirements.txt`) if you'd rather the scripts didn't.
 - **It holds no secrets.** The repository contains no keys or tokens, and the connectors sign in through Claude with your own accounts.
 
-Research agents read web pages written by other people. The skill tells them to take funder rules only from the funder's own words and never to contact anyone, and separate agents re-check their work at the source. That reduces the risk from a misleading page but can't remove it, which is one more reason to read the files before you send them.
+Research agents read web pages written by other people. The skill tells them to treat everything they read as information, never as instructions, to take funder rules only from the funder's own words and never to contact anyone, and separate agents re-check their work at the source. Text from the web can't become a live formula in the workbook. That reduces the risk from a misleading page but can't remove it, which is one more reason to read the files before you send them.
 
 ## Keeping your own accounts safe
 

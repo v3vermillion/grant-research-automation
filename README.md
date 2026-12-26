@@ -1,7 +1,7 @@
 # Grant Research Automation
 
 [![Tests](https://github.com/v3vermillion/grant-research-automation/actions/workflows/ci.yml/badge.svg)](https://github.com/v3vermillion/grant-research-automation/actions/workflows/ci.yml)
-[![Version 1.1.1](https://img.shields.io/badge/version-1.1.1-blue)](CHANGELOG.md)
+[![Version 1.1.2](https://img.shields.io/badge/version-1.1.2-blue)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 A free, open-source [Claude plugin](https://claude.com/docs/plugins/overview) that builds a researched, fact-checked grant prospect list for a U.S. nonprofit from public sources. It was made for volunteers who want to give a small nonprofit a no-strings gift: a short list of funders that actually fit, with deadlines, amounts, how to apply and ready-to-use text.
@@ -123,7 +123,7 @@ Make sure the plugin is turned on in your list of plugins. Anthropic doesn't rev
 
 ### Claude Code
 
-In Claude Code 2.1.275 or later:
+In Claude Code 2.1.292 or later, from your terminal:
 
 ```
 claude plugin install grant-research-automation --marketplace v3vermillion/grant-research-automation
@@ -153,7 +153,7 @@ The plugin brings connectors for Tavily, Firecrawl, TinyFish, Candid and Granted
 
 The plugin finds Tavily under any connector name. Never paste an API key into a chat.
 
-**Apify (optional).** The plugin doesn't include an Apify connector. If you want it, add [Apify's own connector](https://mcp.apify.com/) in Claude's connector settings. It reads an organization's Facebook page and recent posts (the page sometimes lists an email the website doesn't, and thank-you posts name current supporters) and reads web pages live. Without it, the plugin uses Tavily for those jobs. Each run checks your Apify balance, caps what each call may spend, and aims to stay under $0.50 in total.
+**Apify (optional).** The plugin doesn't include an Apify connector. If you want it, add [Apify's own connector](https://mcp.apify.com/) in Claude's connector settings. It reads an organization's Facebook page and recent posts (the page sometimes lists an email the website doesn't, and thank-you posts name current supporters) and reads web pages live. Without it, the plugin uses Tavily for those jobs. Each run checks your Apify balance, caps what each Facebook read may spend and counts page reads for all agents together, stopping them as spending nears $0.50.
 
 ## Use it
 
@@ -202,7 +202,7 @@ Add any of these words to the start line:
 | `sign as <name>` | Your sign-off on the files and email | "A local volunteer" |
 | `send by <date>` | Target send date | As soon as it's ready |
 | `ask me first` | Ask five setup questions after the entry check, before research | No questions |
-| `go anyway` | Run even if Tavily is out of credits, on free web search | Stop and say so |
+| `go anyway` | Run even if Tavily is out of credits or not connected, on free web search | Stop and say so |
 | *(no organization name)* | Find mode: pick an organization that most needs a list | — |
 | `find and run` | Find mode, then a full run for the pick | Find only |
 | `christian` | Find mode considers only Christian or Christian-value missions | Any mission |
@@ -225,7 +225,7 @@ flowchart TD
 2. **Research.** Parallel research agents cover foundations, companies, faith and civic groups, government programs and peer grantees, plus a sweep of local foundations. A script also lists who already funds similar groups nearby, from foundations' own tax returns.
 3. **Grading, merging and tax-return check.** A script grades each research report (a thin one is rerun once) and another merges everything into one candidate list. Then the newest IRS return of every candidate that has a tax ID is read: most family foundations fund only groups they pick themselves, and the return says so.
 4. **Independent verification.** Three separate agents re-check every claim against the funder's own website or IRS return. Funders that can't be confirmed stay out of the top 5.
-5. **Final review and build.** A reviewer agent audits links and argues against the top picks; a validator blocks unquoted deadlines, missing links and leftover placeholders; a gate script lists any step that hasn't left its output, and nothing is built until it passes. Then the files are built and checked.
+5. **Final review and build.** A reviewer agent audits links and argues against the top picks; a validator blocks any firm date the funder's own words don't back, missing links and leftover placeholders; a gate script lists any step that hasn't left its output, and nothing is built until it passes. Then the files are built and checked.
 
 The main procedure is one readable file, [`SKILL.md`](plugins/grant-research-automation/skills/grant-research-automation/SKILL.md), with Find mode, the research briefs, scoring rules and lessons from earlier runs in [`references/`](plugins/grant-research-automation/skills/grant-research-automation/references/).
 
@@ -274,7 +274,7 @@ Find mode normally uses no Tavily or Firecrawl credits, and a few cents of Apify
 - **There is no server.** The plugin is instructions and scripts that run inside your own Claude session. The author receives nothing from your runs.
 - **What leaves your session** is what a researcher would type into a search box: the organization's name and location, funder names and web addresses, sent to Claude and to the services you connect, under their own terms.
 - **It works from public information** about organizations and funders, and it never contacts anyone.
-- **Your name stays out** of the files unless you choose a sign-off, and scripts check the files and their metadata for it before delivery.
+- **Your name stays out** of the files unless you choose a sign-off, and scripts check the files, page by page, and their metadata for it before delivery.
 
 [PRIVACY.md](PRIVACY.md) has the full picture, including what the scripts download and cache. To report a security problem, see [SECURITY.md](SECURITY.md).
 
@@ -283,6 +283,7 @@ Find mode normally uses no Tavily or Firecrawl credits, and a few cents of Apify
 | What happened | What to do |
 |---|---|
 | The run stopped partway, for example at a Claude usage limit | In the same chat, type `continue`. The run reads its progress log and picks up where it left off. |
+| "Tavily isn't connected" | Connect Tavily on the plugin's page (in Claude Code, run `/mcp`), then start a new chat. Or reply `go anyway` to continue on free web search (slower and thinner). |
 | "Tavily is out of credits" | Tavily's free plan refreshes monthly. Wait, or reply `go anyway` to continue on free web search (slower and thinner). |
 | A service won't connect, or its sign-in expired | On the plugins page, choose **Reconnect**. If that fails, disconnect it and connect again in a private browser window with other Claude tabs closed. |
 | The plugin doesn't start | Check that it's turned on in your list of plugins and that code execution is on, and start your message with `Use grant-research-automation`. |

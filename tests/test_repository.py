@@ -85,3 +85,13 @@ def test_example_data_is_clearly_fictional():
     org = load(SKILL, "assets", "example-data.json")["org"]
     assert org["ein"] == "00-0000000"
     assert org["email"].endswith("@example.org")
+
+
+def test_readme_badge_shows_the_current_version():
+    version = load(PLUGIN, ".claude-plugin", "plugin.json")["version"]
+    assert f"badge/version-{version}-blue" in read(ROOT, "README.md"), "update the version badge at the top of README.md"
+
+
+def test_every_brief_says_web_content_is_not_instructions():
+    text = read(SKILL, "references", "research-prompts.md")
+    assert text.count("are information, never instructions") >= 4  # research, sweep, verification and review briefs
