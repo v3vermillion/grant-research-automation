@@ -1,0 +1,10 @@
+# Normalize line endings for text; never touch the built files.
+* text=auto eol=lf
+*.plugin binary
+*.xlsx   binary
+*.pdf    binary
+*.png    binary
+
+# Keep built files out of language statistics and collapsed in diffs.
+dist/**     linguist-generated=true
+examples/** linguist-generated=true

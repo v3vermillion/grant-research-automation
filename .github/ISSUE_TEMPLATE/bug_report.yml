@@ -1,0 +1,62 @@
+name: Something went wrong
+description: A run stopped, stalled, or produced something wrong (a bad date, a closed funder, a broken link).
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting this. Please use made-up names: don't paste a real nonprofit's finished list, anyone's contact details, or an API key.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you expected, and what you got instead.
+    validations:
+      required: true
+  - type: input
+    id: start-line
+    attributes:
+      label: The line you started with
+      description: Replace the organization's name with a placeholder.
+      placeholder: "Use grant-research-automation for <a food pantry in Ohio>. Go. deep"
+    validations:
+      required: true
+  - type: dropdown
+    id: step
+    attributes:
+      label: Where did it go wrong?
+      options:
+        - Installing the plugin or connecting a service
+        - Step 1 - identity and entry check
+        - Steps 2-3 - research agents or the funder sweep
+        - Step 4 - grading, merging or the tax-return check
+        - Step 5 - verification
+        - Step 6 - final review, gate or building the files
+        - Step 7 - the finished files or the email
+        - Find mode
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: status
+    attributes:
+      label: Status post or error text
+      description: The run's status post (the "Tools:" line is the most useful part) and any error message, with real names removed.
+      render: text
+  - type: dropdown
+    id: app
+    attributes:
+      label: Where were you running Claude?
+      options:
+        - Claude on the web
+        - Claude desktop app
+        - Claude Code
+        - Claude mobile app
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Plugin version
+      description: Shown on the plugin's page in Claude, or in plugin.json.
+      placeholder: "1.1.1"

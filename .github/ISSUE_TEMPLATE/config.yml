@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/v3vermillion/grant-research-automation/security/advisories/new
+    about: Please report security problems privately, not in a public issue.
+  - name: Setup steps and troubleshooting
+    url: https://github.com/v3vermillion/grant-research-automation#troubleshooting
+    about: The README covers installing, connecting services and the most common problems.
